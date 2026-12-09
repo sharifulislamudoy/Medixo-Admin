@@ -20,6 +20,7 @@ interface ProcurementProduct {
   orderQuantity: number;
   requiredQuantity: number;
   bidding: boolean;
+  unit: string;
 }
 
 interface Brand {
@@ -42,7 +43,7 @@ export default function NewProcurementPage() {
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
-    const draftKey = `procurement-draft-${orderIds.join('-')}`;
+    const draftKey = `supplier-shortlist-v1-${orderIds.join('-')}`;
     const savedDraft = localStorage.getItem(draftKey);
     if (savedDraft) {
       try {
@@ -70,13 +71,14 @@ export default function NewProcurementPage() {
       if (res.ok) {
         const productsWithRequired = data.products.map((p: any) => ({
           ...p,
-          requiredQuantity: p.orderQuantity + Math.abs(p.currentStock),
+          requiredQuantity: p.orderQuantity,
+          unit: "box",
           bidding: false,
         }));
         setProducts(productsWithRequired);
         setFilteredProducts(productsWithRequired);
         extractBrands(productsWithRequired);
-        localStorage.setItem(`procurement-draft-${orderIds.join('-')}`, JSON.stringify(productsWithRequired));
+        localStorage.setItem(`supplier-shortlist-v1-${orderIds.join('-')}`, JSON.stringify(productsWithRequired));
       } else {
         toast.error(data.error || 'Failed to load products');
       }
@@ -99,7 +101,7 @@ export default function NewProcurementPage() {
 
   useEffect(() => {
     if (products.length > 0) {
-      localStorage.setItem(`procurement-draft-${orderIds.join('-')}`, JSON.stringify(products));
+      localStorage.setItem(`supplier-shortlist-v1-${orderIds.join('-')}`, JSON.stringify(products));
     }
   }, [products, orderIds]);
 
@@ -124,21 +126,27 @@ export default function NewProcurementPage() {
     ));
   };
 
+  const [hours,setHours]=useState(12);
+
   const handleSubmit = async () => {
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/procurement', {
+      const publishKey = "supplier-publish-id-"+orderIds.join("-");
+      const publishId = localStorage.getItem(publishKey) || crypto.randomUUID();
+      localStorage.setItem(publishKey,publishId);
+      const res = await fetch('/api/admin/procurement-boards', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: products, notes }),
+        body: JSON.stringify({ items: products.filter(p=>p.requiredQuantity>0), orderIds, notes, expiresAt:new Date(Date.now()+hours*3600000).toISOString(),requestId:publishId }),
       });
       const data = await res.json();
       if (res.ok) {
-        toast.success(`Procurement ${data.procurement.prNumber} created`);
-        localStorage.removeItem(`procurement-draft-${orderIds.join('-')}`);
-        router.push('/dashboard/admin/procurement');
+        localStorage.removeItem(publishKey);
+        toast.success(`Procurement ${data.prNumber} created`);
+        localStorage.removeItem(`supplier-shortlist-v1-${orderIds.join('-')}`);
+        router.push('/dashboard/admin/procurement/'+data.id);
       } else {
-        toast.error(data.error || 'Failed to create procurement');
+        toast.error(data.message || data.error || 'Failed to create procurement');
       }
     } catch (error) {
       toast.error('An error occurred');
@@ -191,11 +199,11 @@ export default function NewProcurementPage() {
             <tr>
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Product</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">MRP</th>
-              <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Cost</th>
+              <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Opening cost / unit</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Sell Price</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Order Qty</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Stock</th>
-              <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Required</th>
+              <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Required</th><th>Unit</th>
               
             </tr>
           </thead>
@@ -251,7 +259,7 @@ export default function NewProcurementPage() {
                     className="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-1 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] text-black"
                   />
                 </td>
-                
+                <td><select value={prod.unit} onChange={e=>updateProductField(prod.productId,"unit",e.target.value)}><option value="box">Box</option><option value="piece">Piece</option></select></td>
               </tr>
             ))}
           </tbody>
@@ -261,7 +269,7 @@ export default function NewProcurementPage() {
         )}
       </div>
 
-      <div className="flex justify-end gap-4">
+      <div className="flex flex-wrap justify-end gap-4"><label>Close after (hours) <input type="number" className="w-20 border p-2" min="1" value={hours} onChange={e=>setHours(Number(e.target.value))}/></label>
         <button
           onClick={() => router.back()}
           className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
@@ -270,11 +278,11 @@ export default function NewProcurementPage() {
         </button>
         <button
           onClick={handleSubmit}
-          disabled={saving || products.length === 0}
+          disabled={saving || hours<=0 || !products.some(p=>p.requiredQuantity>0)}
           className="px-6 py-2 bg-[#0F9D8F] text-white rounded-lg hover:bg-[#0c7d72] disabled:opacity-50 flex items-center gap-2"
         >
           <Send size={18} />
-          {saving ? 'Sending...' : 'Send Request'}
+          {saving ? 'Sending...' : 'Create & publish'}
         </button>
       </div>
     </motion.div>

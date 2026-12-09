@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {backend,cookieName,role} from "./lib/config";
 export async function proxy(req:NextRequest){
   const path=req.nextUrl.pathname;
-  if(path==="/login" || path==="" || path.startsWith("/api/") || path.startsWith("/_next/") ||
+  if(/^\/p\/[a-f0-9]{48}\/?$/.test(path) || path==="/login" || path==="" || path.startsWith("/api/") || path.startsWith("/_next/") ||
     ["/favicon.ico","/Logo.png","/manifest.json","/og-image.jpg"].includes(path) || path.startsWith("/icons/"))
     return NextResponse.next();
   const token=req.cookies.get(cookieName)?.value;

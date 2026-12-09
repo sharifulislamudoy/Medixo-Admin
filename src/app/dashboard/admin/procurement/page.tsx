@@ -10,6 +10,8 @@ import DeleteProcurementModal from '@/components/admin/DeleteProcurementModal';
 interface Procurement {
   id: string;
   prNumber: string;
+  publicKey?: string;
+  expiresAt?:string;
   createdAt: string;
   status: boolean;
   items: any[];
@@ -129,11 +131,11 @@ export default function ProcurementListPage() {
                   </td>
                   <td className="px-4 py-3">
                     <button
-                      onClick={() => handleToggleStatus(proc)}
+                      onClick={() => proc.publicKey ? router.push("/dashboard/admin/procurement/"+proc.id) : handleToggleStatus(proc)}
                       disabled={toggling === proc.id}
                       className="focus:outline-none"
                     >
-                      {proc.status ? (
+                      {proc.publicKey ? (proc.status && new Date(proc.expiresAt!)>new Date() ? "Open board":"Closed board") : proc.status ? (
                         <ToggleRight className="text-green-600" size={28} />
                       ) : (
                         <ToggleLeft className="text-gray-400" size={28} />
@@ -161,6 +163,7 @@ export default function ProcurementListPage() {
                           >
                             <Eye size={16} /> View
                           </button>
+{!proc.publicKey && <>
                           <button
                             onClick={() => router.push(`/dashboard/admin/procurement/${proc.id}/edit`)}
                             className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
@@ -179,6 +182,7 @@ export default function ProcurementListPage() {
                           >
                             <Trash2 size={16} /> Delete
                           </button>
+</>}
                         </motion.div>
                       )}
                     </AnimatePresence>

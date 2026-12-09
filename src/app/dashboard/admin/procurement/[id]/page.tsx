@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
+
 import Image from 'next/image';
 import toast from 'react-hot-toast';
 import { ArrowLeft, CheckCircle, XCircle } from 'lucide-react';
+import BidMonitor from '@/components/admin/BidMonitor';
 
 interface ProcurementItem {
   id: string;
@@ -19,6 +21,7 @@ interface ProcurementItem {
 }
 
 interface Procurement {
+  publicKey?:string;
   id: string;
   prNumber: string;
   createdAt: string;
@@ -65,6 +68,8 @@ export default function ViewProcurementPage() {
       </div>
     );
   }
+
+  if(procurement.publicKey) return <BidMonitor id={procurement.id}/>;
 
   return (
     <motion.div
