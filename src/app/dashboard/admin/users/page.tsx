@@ -31,7 +31,6 @@ export default async function AdminUsersPage() {
         users={users.map((u) => ({
           ...u,
           createdAt: u.createdAt.toISOString(),
-          area: u.area,
           deliveryCode: u.deliveryCode,
           bankAccountNumber: u.bankAccountNumber,
           bankBranch: u.bankBranch,

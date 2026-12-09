@@ -8,7 +8,6 @@ import toast from "react-hot-toast";
 type DeliveryCode = {
     id: string;
     code: string;
-    areas: { name: string; trCode: string }[];
 };
 
 type Props = {
@@ -43,9 +42,10 @@ export default function AssignDeliveryCodeModal({
     const fetchUnassignedCodes = async () => {
         setLoading(true);
         try {
-            const res = await fetch("/api/admin/delivery/delivery-codes/unassigned");
+            const res = await fetch("/api/admin/delivery/delivery-codes");
             const data = await res.json();
-            setDeliveryCodes(data);
+            if(!res.ok) throw new Error();
+            setDeliveryCodes(data.filter((c:DeliveryCode & {users:{id:string}[]})=>!c.users.length || c.id===currentDeliveryCodeId));
         } catch {
             toast.error("Failed to load delivery codes");
         } finally {
@@ -90,9 +90,6 @@ export default function AssignDeliveryCodeModal({
                             >
                                 <div className="flex-1 text-sm text-left">
                                     <p className="font-medium text-gray-800">{dc.code}</p>
-                                    <p className="text-xs text-gray-500 mt-1">
-                                        Areas: {dc.areas.map((a) => `${a.name} (${a.trCode})`).join(", ")}
-                                    </p>
                                 </div>
                                 <input
                                     type="radio"

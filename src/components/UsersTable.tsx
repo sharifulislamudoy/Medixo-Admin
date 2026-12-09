@@ -1,4 +1,5 @@
 "use client";
+import CustomerDeliveryCode from "./CustomerDeliveryCode";
 
 import { useState } from "react";
 import StatusActionButton from "@/components/StatusActionButton";
@@ -14,7 +15,6 @@ type User = {
   status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
   vehicle?: string | null;
   createdAt: string;
-  area: { name: string; trCode: string } | null;
   deliveryCode?: { id: string; code: string } | null;
   bankAccountNumber?: string | null;
   bankBranch?: string | null;
@@ -178,15 +178,6 @@ export default function UsersTable({ users }: Props) {
         </div>
       ),
     };
-    const trCodeCol: Column = {
-      key: "trCode",
-      header: "TR Code",
-      render: (user) => (
-        <div className="text-sm text-gray-700">
-          {user.area?.trCode ?? <span className="text-gray-400 italic">—</span>}
-        </div>
-      ),
-    };
     const vehicleCol: Column = {
       key: "vehicle",
       header: "Vehicle",
@@ -201,7 +192,7 @@ export default function UsersTable({ users }: Props) {
       header: "Delivery Code",
       render: (user) => (
         <div className="text-sm text-gray-700">
-          {user.deliveryCode?.code ?? <span className="text-gray-400 italic">Not assigned</span>}
+          {user.role === "SHOP_OWNER" ? <CustomerDeliveryCode userId={user.id} current={user.deliveryCode ?? null}/> : user.deliveryCode?.code ?? <span className="text-gray-400 italic">Not assigned</span>}
         </div>
       ),
     };
@@ -240,7 +231,7 @@ export default function UsersTable({ users }: Props) {
           phoneCol,
           addressCol,
           shopNameCol,
-          trCodeCol,
+          deliveryCodeCol,
           roleCol,
           statusCol,
           registeredCol,
