@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import Modal from "@/components/ui/Modal";
 import AssignDeliveryCodeModal from "@/components/AssignDeliveryCodeModal"; // new component
+import ChangePasswordModal from "@/components/ChangePasswordModal";
 
 type UserStatus = "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
 type UserRole = "ADMIN" | "SHOP_OWNER" | "DELIVERY_BOY";
@@ -14,6 +15,8 @@ type Props = {
   currentStatus: UserStatus;
   userRole: UserRole;
   currentDeliveryCodeId?: string | null; // only for delivery boys
+  userName?: string;
+  userPhone?: string;
 };
 
 const ALLOWED_TRANSITIONS: Record<UserStatus, UserStatus[]> = {
@@ -42,12 +45,16 @@ export default function StatusActionButton({
   currentStatus,
   userRole,
   currentDeliveryCodeId,
+  userName,
+  userPhone,
 }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [pendingAction, setPendingAction] = useState<UserStatus | null>(null);
   const [showAssignCode, setShowAssignCode] = useState(false); // for delivery boy approval
+  const [showPassword, setShowPassword] = useState(false);
+  const canChangePassword = userRole !== "ADMIN";
   const dropdownRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
@@ -114,7 +121,7 @@ export default function StatusActionButton({
     }
   };
 
-  if (availableActions.length === 0) {
+  if (availableActions.length === 0 && !canChangePassword) {
     return <span className="text-xs text-gray-400 italic">No actions</span>;
   }
 
@@ -165,6 +172,20 @@ export default function StatusActionButton({
                   Mark as {action.charAt(0) + action.slice(1).toLowerCase()}
                 </button>
               ))}
+              {canChangePassword && (
+                <>
+                  <p className="px-3 py-1.5 mt-1 text-xs text-gray-400 font-medium uppercase tracking-wider border-y border-gray-100 mb-1">
+                    Account
+                  </p>
+                  <button
+                    onClick={() => { setShowPassword(true); setIsOpen(false); }}
+                    className="w-full text-left flex items-center gap-2 px-3 py-2 text-sm font-medium transition-colors duration-150 text-[#156A98] hover:bg-blue-50"
+                  >
+                    <span>🔑</span>
+                    Change Password
+                  </button>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -194,6 +215,14 @@ export default function StatusActionButton({
           </div>
         </div>
       </Modal>
+
+      <ChangePasswordModal
+        isOpen={showPassword}
+        onClose={() => setShowPassword(false)}
+        userId={userId}
+        userName={userName}
+        userPhone={userPhone}
+      />
 
       {/* Delivery Code Assignment Modal (for approving delivery boys) */}
       <AssignDeliveryCodeModal

@@ -156,6 +156,8 @@ export default function UsersTable({ users }: Props) {
           currentStatus={user.status}
           userRole={user.role}
           currentDeliveryCodeId={user.deliveryCode?.id}
+          userName={user.name}
+          userPhone={user.phone}
         />
       ),
     };
