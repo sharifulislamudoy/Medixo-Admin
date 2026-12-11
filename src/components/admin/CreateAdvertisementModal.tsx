@@ -3,11 +3,8 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Modal from "@/components/ui/Modal";
-import Image from "next/image";
+import ImagePickerField from "@/components/media/ImagePickerField";
 import toast from "react-hot-toast";
-
-const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "";
-const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "";
 
 interface ProductOption {
   id: string;
@@ -29,12 +26,10 @@ export default function CreateAdvertisementModal({ isOpen, onClose, onSuccess }:
 
   // Banner image (always required)
   const [bannerImage, setBannerImage] = useState("");
-  const [uploadingBanner, setUploadingBanner] = useState(false);
 
   // Announcement fields
   const [description, setDescription] = useState("");
   const [detailImage, setDetailImage] = useState("");
-  const [uploadingDetail, setUploadingDetail] = useState(false);
 
   // Product search fields
   const [productSearch, setProductSearch] = useState("");
@@ -45,18 +40,6 @@ export default function CreateAdvertisementModal({ isOpen, onClose, onSuccess }:
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const [loading, setLoading] = useState(false);
-
-  const uploadImage = async (file: File) => {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("upload_preset", uploadPreset);
-    const res = await fetch(
-      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-      { method: "POST", body: formData }
-    );
-    const data = await res.json();
-    return data.secure_url;
-  };
 
   // Product search debounce
   useEffect(() => {
@@ -190,31 +173,13 @@ export default function CreateAdvertisementModal({ isOpen, onClose, onSuccess }:
           </div>
 
           {/* Banner Image */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Banner Image *</label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={async (e) => {
-                if (!e.target.files) return;
-                setUploadingBanner(true);
-                const url = await uploadImage(e.target.files[0]);
-                setBannerImage(url);
-                setUploadingBanner(false);
-              }}
-              className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#0F9D8F]/10 file:text-[#0F9D8F] hover:file:bg-[#0F9D8F]/20"
-              required
-            />
-            {uploadingBanner && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
-            {bannerImage && !uploadingBanner && (
-              <div className="mt-2">
-                <p className="text-xs text-green-600 mb-1">✅ Uploaded</p>
-                <div className="relative w-full h-32 rounded-lg overflow-hidden border">
-                  <Image src={bannerImage} alt="Banner" fill className="object-cover" />
-                </div>
-              </div>
-            )}
-          </div>
+          <ImagePickerField
+            label="Banner Image"
+            required
+            value={bannerImage}
+            onChange={setBannerImage}
+            previewClassName="h-40"
+          />
 
           {/* Announcement extra fields */}
           {category === "ANNOUNCEMENT" && (
@@ -229,30 +194,12 @@ export default function CreateAdvertisementModal({ isOpen, onClose, onSuccess }:
                   placeholder="Full description for detail page..."
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Detail Image</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={async (e) => {
-                    if (!e.target.files) return;
-                    setUploadingDetail(true);
-                    const url = await uploadImage(e.target.files[0]);
-                    setDetailImage(url);
-                    setUploadingDetail(false);
-                  }}
-                  className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#0F9D8F]/10 file:text-[#0F9D8F] hover:file:bg-[#0F9D8F]/20"
-                />
-                {uploadingDetail && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
-                {detailImage && !uploadingDetail && (
-                  <div className="mt-2">
-                    <p className="text-xs text-green-600 mb-1">✅ Detail image uploaded</p>
-                    <div className="relative w-full h-32 rounded-lg overflow-hidden border">
-                      <Image src={detailImage} alt="Detail" fill className="object-cover" />
-                    </div>
-                  </div>
-                )}
-              </div>
+              <ImagePickerField
+                label="Detail Image"
+                value={detailImage}
+                onChange={setDetailImage}
+                previewClassName="h-40"
+              />
             </>
           )}
 
@@ -315,7 +262,7 @@ export default function CreateAdvertisementModal({ isOpen, onClose, onSuccess }:
           {/* Submit */}
           <button
             type="submit"
-            disabled={loading || uploadingBanner || uploadingDetail}
+            disabled={loading}
             className="w-full bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white py-3 rounded-lg font-medium shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center"
           >
             {loading ? (

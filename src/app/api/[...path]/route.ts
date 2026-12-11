@@ -11,12 +11,15 @@ async function forward(req:NextRequest,{params}:Context){
   const supplier=parts[0]==="supplier";
   const sessionCookie=supplier?"medixo_vendor_session":cookieName;
   const token=req.cookies.get(sessionCookie)?.value;
-  const headers=new Headers({"content-type":"application/json"});
+  // Media uploads are multipart/form-data: pass the raw body and its boundary through unchanged.
+  const incomingType=req.headers.get("content-type")||"";
+  const multipart=incomingType.toLowerCase().startsWith("multipart/form-data");
+  const headers=new Headers({"content-type":multipart?incomingType:"application/json"});
   if(token) headers.set("authorization","Bearer "+token);
-  let body=req.method==="GET"?undefined:await req.text();
+  let body:string|ArrayBuffer|undefined=req.method==="GET"?undefined:multipart?await req.arrayBuffer():await req.text();
   const login=path==="auth/login" && req.method==="POST";
   if(login){
-    try {body=JSON.stringify({...JSON.parse(body || "{}"),role})}
+    try {body=JSON.stringify({...JSON.parse(typeof body==="string" && body ? body : "{}"),role})}
     catch{return Response.json({error:"Invalid login form"},{status:400})}
   }
   const res=await fetch(backend+"/api/"+parts.map(encodeURIComponent).join("/")+req.nextUrl.search,{method:req.method,body,headers,cache:"no-store",redirect:"error"});

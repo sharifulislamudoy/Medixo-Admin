@@ -244,8 +244,8 @@ export default function ListPurchasesPage() {
                         <th className="px-2 py-1 text-gray-800 text-left">Product</th>
                         <th className="px-2 py-1 text-gray-800 text-right">Qty</th>
                         <th className="px-2 py-1 text-gray-800 text-right">Cost (৳)</th>
-                        <th className="px-2 py-1 text-gray-800 text-right">Margin %</th>
-                        <th className="px-2 py-1 text-gray-800 text-right">Cost Margin %</th>
+                        <th className="px-2 py-1 text-gray-800 text-right">Margin</th>
+                        <th className="px-2 py-1 text-gray-800 text-right">Purchase</th>
                         <th className="px-2 py-1 text-gray-800 text-right">Sell (৳)</th>
                         <th className="px-2 py-1 text-gray-800 text-right">Total (৳)</th>
                       </tr>

@@ -3,11 +3,8 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Modal from "@/components/ui/Modal";
-import Image from "next/image";
+import ImagePickerField from "@/components/media/ImagePickerField";
 import toast from "react-hot-toast";
-
-const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "";
-const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "";
 
 interface PromotionModal {
   id: string;
@@ -30,7 +27,6 @@ export default function EditPromotionModal({ isOpen, onClose, onSuccess, modal }
   const [imageUrl, setImageUrl] = useState("");
   const [isVisible, setIsVisible] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (modal) {
@@ -40,21 +36,6 @@ export default function EditPromotionModal({ isOpen, onClose, onSuccess, modal }
       setIsVisible(modal.isVisible);
     }
   }, [modal]);
-
-  const uploadImage = async (file: File) => {
-    setUploading(true);
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("upload_preset", uploadPreset);
-
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-      method: "POST",
-      body: formData,
-    });
-    const data = await res.json();
-    setUploading(false);
-    return data.secure_url;
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,34 +109,14 @@ export default function EditPromotionModal({ isOpen, onClose, onSuccess, modal }
             />
           </div>
 
-          {/* Image Upload */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Banner Image *</label>
-            <motion.input
-              whileHover={{ scale: 1.01 }}
-              type="file"
-              accept="image/*"
-              onChange={async (e) => {
-                if (!e.target.files) return;
-                const url = await uploadImage(e.target.files[0]);
-                setImageUrl(url);
-              }}
-              className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#0F9D8F]/10 file:text-[#0F9D8F] hover:file:bg-[#0F9D8F]/20 transition"
-            />
-            {uploading && <p className="mt-2 text-xs text-gray-500">Uploading...</p>}
-            {imageUrl && !uploading && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="mt-2"
-              >
-                <p className="text-xs text-green-600 mb-1">Current Image</p>
-                <div className="relative w-full h-32 rounded-lg overflow-hidden border border-gray-200">
-                  <Image src={imageUrl} alt="Preview" fill className="object-cover" />
-                </div>
-              </motion.div>
-            )}
-          </div>
+          {/* Image from Media Library */}
+          <ImagePickerField
+            label="Banner Image"
+            required
+            value={imageUrl}
+            onChange={setImageUrl}
+            previewClassName="h-40"
+          />
 
           {/* Visibility */}
           <label className="flex items-center space-x-3 cursor-pointer">
@@ -174,7 +135,7 @@ export default function EditPromotionModal({ isOpen, onClose, onSuccess, modal }
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             type="submit"
-            disabled={loading || uploading}
+            disabled={loading}
             className="w-full bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white py-3 rounded-lg font-medium shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center"
           >
             {loading ? (

@@ -3,14 +3,10 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Modal from "@/components/ui/Modal";
-import Image from "next/image";
 import toast from "react-hot-toast";
-import { Sparkles } from "lucide-react";
+import ImagePickerField from "@/components/media/ImagePickerField";
 
-const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "";
-const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "";
-
-const categories = [
+export const productCategories = [
   "MEDICINE",
   "SURGICAL",
   "OTC",
@@ -19,6 +15,10 @@ const categories = [
   "CARDIAC",
   "INJECTABLE",
   "MEDI_DEVICE",
+  "EYE_DROPS",
+  "CONDOMS",
+  "SOAP_SHAMPOO",
+  "UPDATE_CAMPAIGN",
   "OTHER",
 ];
 
@@ -28,24 +28,25 @@ interface Props {
   onSuccess: () => void;
 }
 
-export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props) {
-  const [form, setForm] = useState({
-    name: "",
-    category: "MEDICINE",
-    mrp: "",
-    genericName: "",
-    brandName: "",
-    image: (!cloudName || !uploadPreset) ? "/Logo.png" : "",
-    description: "",
-    costPrice: "",
-    profitMargin: "",
-    costMargin: "",      // 👈 NEW
-    stock: "",
-  });
+const emptyForm = {
+  name: "",
+  category: "MEDICINE",
+  mrp: "",
+  genericName: "",
+  brandName: "",
+  image: "",
+  costPrice: "",
+  profitMargin: "",
+  costMargin: "", // Purchase Discount (%)
+  stock: "0",
+};
 
+const inputClass =
+  "w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black";
+
+export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props) {
+  const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [generating, setGenerating] = useState(false);
   const [genericSuggestions, setGenericSuggestions] = useState<string[]>([]);
   const [brandSuggestions, setBrandSuggestions] = useState<string[]>([]);
 
@@ -56,57 +57,22 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
     return (cost * (1 + margin / 100)).toFixed(2);
   };
 
+  // (MRP - Cost) / MRP x 100
+  const suggestedPurchaseDiscount = (): string | null => {
+    const cost = parseFloat(form.costPrice);
+    const mrp = parseFloat(form.mrp);
+    if (isNaN(cost) || isNaN(mrp) || mrp <= 0 || cost <= 0) return null;
+    return (((mrp - cost) / mrp) * 100).toFixed(2);
+  };
+
   useEffect(() => {
-    fetch("/api/generics").then(res => res.json()).then(setGenericSuggestions);
-    fetch("/api/brands").then(res => res.json()).then(setBrandSuggestions);
+    fetch("/api/generics").then(res => res.json()).then(setGenericSuggestions).catch(() => {});
+    fetch("/api/brands").then(res => res.json()).then(setBrandSuggestions).catch(() => {});
   }, []);
-
-  const uploadImage = async (file: File) => {
-    setUploading(true);
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("upload_preset", uploadPreset);
-
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-      method: "POST",
-      body: formData,
-    });
-    const data = await res.json();
-    setUploading(false);
-    return data.secure_url;
-  };
-
-  const generateDescription = async () => {
-    if (!form.name || !form.category) {
-      toast.error("Please enter product name and category first");
-      return;
-    }
-
-    setGenerating(true);
-    const toastId = toast.loading("Generating description...");
-
-    try {
-      const res = await fetch("/api/generate-description", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: form.name, category: form.category }),
-      });
-
-      if (!res.ok) throw new Error("Failed to generate");
-
-      const data = await res.json();
-      setForm(prev => ({ ...prev, description: data.description }));
-      toast.success("Description generated", { id: toastId });
-    } catch (error) {
-      toast.error("Failed to generate description", { id: toastId });
-    } finally {
-      setGenerating(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.category || !form.mrp || !form.image || !form.description || !form.costPrice || !form.profitMargin || !form.stock) {
+    if (!form.name || !form.category || !form.mrp || !form.image || !form.costPrice || !form.profitMargin) {
       toast.error("Please fill all required fields");
       return;
     }
@@ -118,7 +84,7 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
       const res = await fetch("/api/admin/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),   // includes costMargin
+        body: JSON.stringify({ ...form, stock: form.stock === "" ? "0" : form.stock }),
       });
 
       if (!res.ok) throw new Error("Failed to create");
@@ -126,20 +92,8 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
       toast.success("Product created", { id: toastId });
       onSuccess();
       onClose();
-      setForm({
-        name: "",
-        category: "MEDICINE",
-        mrp: "",
-        genericName: "",
-        brandName: "",
-        image: (!cloudName || !uploadPreset) ? "/Logo.png" : "",
-        description: "",
-        costPrice: "",
-        profitMargin: "",
-        costMargin: "",
-        stock: "",
-      });
-    } catch (error) {
+      setForm(emptyForm);
+    } catch {
       toast.error("Failed to create product", { id: toastId });
     } finally {
       setLoading(false);
@@ -149,6 +103,8 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
+
+  const discountHint = suggestedPurchaseDiscount();
 
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
@@ -165,28 +121,15 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
           {/* Name */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Product Name *</label>
-            <input
-              type="text"
-              name="name"
-              value={form.name}
-              onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
-              required
-            />
+            <input type="text" name="name" value={form.name} onChange={handleChange} className={inputClass} required />
           </div>
 
           {/* Category */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Category *</label>
-            <select
-              name="category"
-              value={form.category}
-              onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
-              required
-            >
-              {categories.map(cat => (
-                <option key={cat} value={cat}>{cat.replace('_', ' ')}</option>
+            <select name="category" value={form.category} onChange={handleChange} className={inputClass} required>
+              {productCategories.map(cat => (
+                <option key={cat} value={cat}>{cat.replace(/_/g, " ")}</option>
               ))}
             </select>
           </div>
@@ -194,14 +137,7 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
           {/* MRP */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">MRP *</label>
-            <input
-              type="number"
-              name="mrp"
-              value={form.mrp}
-              onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
-              required
-            />
+            <input type="number" step="any" min="0" name="mrp" value={form.mrp} onChange={handleChange} className={inputClass} required />
           </div>
 
           {/* Generic */}
@@ -213,7 +149,7 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
               value={form.genericName}
               onChange={handleChange}
               list="generic-suggestions"
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
+              className={inputClass}
               placeholder="Type or select"
             />
             <datalist id="generic-suggestions">
@@ -230,7 +166,7 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
               value={form.brandName}
               onChange={handleChange}
               list="brand-suggestions"
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
+              className={inputClass}
               placeholder="Type or select"
             />
             <datalist id="brand-suggestions">
@@ -238,98 +174,51 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
             </datalist>
           </div>
 
-          {/* Image Upload */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Product Image *</label>
-            <input
-              disabled={!cloudName || !uploadPreset}
-              type="file"
-              accept="image/*"
-              onChange={async (e) => {
-                if (!e.target.files) return;
-                const url = await uploadImage(e.target.files[0]);
-                setForm({ ...form, image: url });
-              }}
-              className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#0F9D8F]/10 file:text-[#0F9D8F] hover:file:bg-[#0F9D8F]/20"
-              required={!form.image}
-            />
-            {uploading && <p className="mt-2 text-xs text-gray-500">Uploading...</p>}
-            {form.image && !uploading && (
-              <div className="mt-2">
-                <p className="text-xs text-gray-600 mb-1">{form.image === "/Logo.png" ? "Using the Medixo placeholder" : "Image preview"}</p>
-                <div className="relative w-full h-32 rounded-lg overflow-hidden border border-gray-200">
-                  <Image src={form.image} alt="Preview" fill className="object-cover" />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Description with Generate Button */}
-          <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="block text-sm font-medium text-gray-700">Description *</label>
-              <button
-                type="button"
-                onClick={generateDescription}
-                disabled={generating || !form.name}
-                className="flex items-center gap-1 text-sm bg-purple-100 text-purple-700 px-3 py-1 rounded-full hover:bg-purple-200 disabled:opacity-50"
-              >
-                <Sparkles size={16} />
-                {generating ? "Generating..." : "Generate with AI"}
-              </button>
-            </div>
-            <textarea
-              name="description"
-              value={form.description}
-              onChange={handleChange}
-              rows={3}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
-              required
-            />
-          </div>
+          {/* Image from Media Library */}
+          <ImagePickerField
+            label="Product Image"
+            required
+            value={form.image}
+            onChange={(url) => setForm(prev => ({ ...prev, image: url }))}
+          />
 
           {/* Cost Price */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Cost Price *</label>
-            <input
-              type="number"
-              name="costPrice"
-              value={form.costPrice}
-              onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
-              required
-            />
+            <input type="number" step="any" min="0" name="costPrice" value={form.costPrice} onChange={handleChange} className={inputClass} required />
           </div>
 
           {/* Profit Margin */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Profit Margin (%) *</label>
-            <input
-              type="number"
-              min="0"
-              name="profitMargin"
-              value={form.profitMargin}
-              onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
-              required
-            />
+            <input type="number" step="any" min="0" name="profitMargin" value={form.profitMargin} onChange={handleChange} className={inputClass} required />
           </div>
 
-          {/* Cost Margin (new) */}
+          {/* Purchase Discount (stored as costMargin) */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Cost Margin (%)</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Purchase Discount (%)</label>
             <input
               type="number"
+              step="any"
               min="0"
               name="costMargin"
               value={form.costMargin}
               onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
+              className={inputClass}
               placeholder="Optional, defaults to profit margin if empty"
             />
+            {discountHint && (
+              <button
+                type="button"
+                onClick={() => setForm(prev => ({ ...prev, costMargin: discountHint }))}
+                className="mt-1 text-xs text-[#156A98] hover:underline"
+              >
+                From MRP & Cost: {discountHint}% — use this
+              </button>
+            )}
           </div>
 
-          {/* Computed Sell Price (read‑only) */}
+          {/* Computed Sell Price (read-only) */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Sell Price (auto)</label>
             <div className="w-full border border-gray-200 bg-gray-50 rounded-lg px-4 py-2 text-gray-700">
@@ -339,16 +228,8 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
 
           {/* Stock (Quantity) */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Stock Quantity *</label>
-            <input
-              type="number"
-              min="0"
-              name="stock"
-              value={form.stock}
-              onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
-              required
-            />
+            <label className="block text-sm font-medium text-gray-700 mb-1">Stock Quantity</label>
+            <input type="number" min="0" name="stock" value={form.stock} onChange={handleChange} className={inputClass} />
           </div>
 
           {/* Submit */}
@@ -356,7 +237,7 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             type="submit"
-            disabled={loading || uploading || generating}
+            disabled={loading}
             className="w-full bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white py-3 rounded-lg font-medium shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? "Creating..." : "Create Product"}

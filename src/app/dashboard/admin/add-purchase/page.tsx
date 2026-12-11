@@ -388,8 +388,8 @@ export default function AddPurchasePage() {
                   <th className="px-2 py-2 text-left text-sm font-medium text-gray-700">Product</th>
                   <th className="px-2 py-2 text-left text-sm font-medium text-gray-700">Qty</th>
                   <th className="px-2 py-2 text-left text-sm font-medium text-gray-700">Cost (৳)</th>
-                  <th className="px-2 py-2 text-left text-sm font-medium text-gray-700">Margin %</th>
-                  <th className="px-2 py-2 text-left text-sm font-medium text-gray-700">Cost Margin %</th>
+                  <th className="px-2 py-2 text-left text-sm font-medium text-gray-700">Margin</th>
+                  <th className="px-2 py-2 text-left text-sm font-medium text-gray-700">Purchase</th>
                   <th className="px-2 py-2 text-left text-sm font-medium text-gray-700">Sell (৳)</th>
                   <th className="px-2 py-2 text-left text-sm font-medium text-gray-700">MRP (৳)</th>
                   <th className="px-2 py-2 text-left text-sm font-medium text-gray-700">Total (৳)</th>
@@ -483,7 +483,7 @@ export default function AddPurchasePage() {
               className="rounded border-gray-300 text-[#0F9D8F] focus:ring-[#0F9D8F]"
             />
             <label htmlFor="updateDefaults" className="text-sm text-gray-700">
-              Update product's default cost price, profit margin, cost margin & MRP with these values
+              Update product's default cost price, profit margin, purchase discount & MRP with these values
             </label>
           </div>
         </div>

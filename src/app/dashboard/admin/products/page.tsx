@@ -19,22 +19,24 @@ interface Product {
   generic: { name: string } | null;
   brand: { name: string } | null;
   image: string;
-  description: string;
   sellPrice: number;
   costPrice: number;
   profitMargin: number;
-  costMargin?: number;      // 👈 NEW
+  costMargin?: number | null; // Purchase Discount (%)
   stock: number;
   status: boolean;
   availability: boolean;
   createdAt: string;
 }
 
+const PAGE_SIZE = 50;
+
 export default function AdminProductsPage() {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [filtered, setFiltered] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -85,6 +87,12 @@ export default function AdminProductsPage() {
       )
     );
   }, [search, products]);
+
+  // 4,500+ products: render one page at a time
+  useEffect(() => setPage(1), [search]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const handleDelete = async (product: Product) => {
     const toastId = toast.loading("Deleting product...");
@@ -211,8 +219,8 @@ export default function AdminProductsPage() {
               <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">MRP</th>
               <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Cost</th>
               <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Sell</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Margin %</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Cost Margin %</th> {/* 👈 NEW */}
+              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Margin</th>
+              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Purchase</th>
               <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Stock</th>
               <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Status</th>
               <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">In Stock</th>
@@ -221,7 +229,7 @@ export default function AdminProductsPage() {
           </thead>
           <tbody className="divide-y divide-gray-200">
             <AnimatePresence>
-              {filtered.map((product, index) => (
+              {pageItems.map((product, index) => (
                 <motion.tr
                   key={product.id}
                   custom={index}
@@ -249,7 +257,7 @@ export default function AdminProductsPage() {
                   <td className="px-2 py-2 text-sm text-gray-600">৳{product.costPrice}</td>
                   <td className="px-2 py-2 text-sm text-gray-600">৳{product.sellPrice}</td>
                   <td className="px-2 py-2 text-sm text-gray-600">{product.profitMargin}%</td>
-                  <td className="px-2 py-2 text-sm text-gray-600">{product.costMargin != null ? `${product.costMargin}%` : '-'}</td> {/* 👈 NEW */}
+                  <td className="px-2 py-2 text-sm text-gray-600">{product.costMargin != null ? `${product.costMargin}%` : '-'}</td>
                   <td className="px-2 py-2 text-sm text-gray-600">{product.stock}</td>
                   {/* Status Toggle */}
                   <td className="px-2 py-2">
@@ -316,6 +324,30 @@ export default function AdminProductsPage() {
             </AnimatePresence>
           </tbody>
         </table>
+        {filtered.length > PAGE_SIZE && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm text-gray-600">
+            <span>
+              Showing {(currentPage - 1) * PAGE_SIZE + 1} to {Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length} products
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setPage(currentPage - 1)}
+                disabled={currentPage <= 1}
+                className="rounded border px-3 py-1 hover:bg-gray-50 disabled:opacity-40"
+              >
+                Prev
+              </button>
+              <span>Page {currentPage} / {totalPages}</span>
+              <button
+                onClick={() => setPage(currentPage + 1)}
+                disabled={currentPage >= totalPages}
+                className="rounded border px-3 py-1 hover:bg-gray-50 disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
         {filtered.length === 0 && !loading && (
           <motion.div
             initial={{ opacity: 0 }}
