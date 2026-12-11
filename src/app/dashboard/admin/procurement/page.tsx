@@ -110,6 +110,8 @@ export default function ProcurementListPage() {
             <tr>
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">PR Number</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Date & Time</th>
+              <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Type</th>
+              <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Items</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Status</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Actions</th>
             </tr>
@@ -122,27 +124,43 @@ export default function ProcurementListPage() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="hover:bg-gray-50"
+                  onClick={() => router.push(`/dashboard/admin/procurement/${proc.id}`)}
+                  className="cursor-pointer hover:bg-gray-50"
+                  title="Open procurement"
                 >
-                  <td className="px-4 py-3 font-medium text-[#0F9D8F]">{proc.prNumber}</td>
+                  <td className="px-4 py-3 font-medium text-[#0F9D8F] hover:underline">{proc.prNumber}</td>
                   <td className="px-4 py-3 text-sm text-gray-600">
                     {new Date(proc.createdAt).toLocaleDateString()}<br />
                     {new Date(proc.createdAt).toLocaleTimeString()}
                   </td>
                   <td className="px-4 py-3">
+                    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${proc.publicKey ? "bg-blue-100 text-blue-800" : "bg-gray-100 text-gray-700"}`}>
+                      {proc.publicKey ? "Supplier board" : "Manual"}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-700">{proc.items?.length ?? 0}</td>
+                  <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                    {proc.publicKey ? (
+                      proc.status && new Date(proc.expiresAt!) > new Date() ? (
+                        <span className="inline-flex rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">Open</span>
+                      ) : (
+                        <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">Closed</span>
+                      )
+                    ) : (
                     <button
-                      onClick={() => proc.publicKey ? router.push("/dashboard/admin/procurement/"+proc.id) : handleToggleStatus(proc)}
+                      onClick={() => handleToggleStatus(proc)}
                       disabled={toggling === proc.id}
                       className="focus:outline-none"
                     >
-                      {proc.publicKey ? (proc.status && new Date(proc.expiresAt!)>new Date() ? "Open board":"Closed board") : proc.status ? (
+                      {proc.status ? (
                         <ToggleRight className="text-green-600" size={28} />
                       ) : (
                         <ToggleLeft className="text-gray-400" size={28} />
                       )}
                     </button>
+                    )}
                   </td>
-                  <td className="px-4 py-3 relative">
+                  <td className="px-4 py-3 relative" onClick={(e) => e.stopPropagation()}>
                     <button
                       onClick={() => setActiveDropdown(activeDropdown === proc.id ? null : proc.id)}
                       className="bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white p-1 rounded-full hover:opacity-90"

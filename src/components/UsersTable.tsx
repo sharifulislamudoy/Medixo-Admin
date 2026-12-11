@@ -194,7 +194,7 @@ export default function UsersTable({ users }: Props) {
       header: "Delivery Code",
       render: (user) => (
         <div className="text-sm text-gray-700">
-          {user.role === "SHOP_OWNER" ? <CustomerDeliveryCode userId={user.id} current={user.deliveryCode ?? null}/> : user.deliveryCode?.code ?? <span className="text-gray-400 italic">Not assigned</span>}
+          {user.role === "ADMIN" ? <span className="text-gray-400">—</span> : user.role === "SHOP_OWNER" ? <CustomerDeliveryCode userId={user.id} current={user.deliveryCode ?? null}/> : user.deliveryCode?.code ?? <span className="text-gray-400 italic">Not assigned</span>}
         </div>
       ),
     };
@@ -217,6 +217,7 @@ export default function UsersTable({ users }: Props) {
         nameCol,
         emailCol,
         phoneCol,
+        deliveryCodeCol,
         roleCol,
         statusCol,
         registeredCol,

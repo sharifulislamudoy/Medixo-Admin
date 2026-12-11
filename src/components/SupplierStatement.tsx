@@ -106,7 +106,66 @@ export default function SupplierStatement({
       setBusy(false);
     }
   }
-  if (!data) return <p>{message || "Loading account…"}</p>;
+  if (!data) return <p className="text-sm text-slate-500">{message || "Loading account…"}</p>;
+
+  // Supplier's own view: everything in one compact, horizontally scrollable line,
+  // so the product list starts right below it on a phone.
+  if (!manage) {
+    return (
+      <section className="rounded-xl border border-slate-200 bg-white">
+        <div className="flex gap-2 overflow-x-auto p-2 [scrollbar-width:none]">
+          {metrics.map(([key, label]) => (
+            <div
+              key={key}
+              className={`shrink-0 rounded-lg px-3 py-1.5 ${key === "due" ? "bg-teal-50" : "bg-slate-50"}`}
+            >
+              <p className="whitespace-nowrap text-[10px] font-medium uppercase tracking-wide text-slate-500">{label}</p>
+              <p className={`whitespace-nowrap text-sm font-semibold ${key === "due" ? "text-teal-800" : "text-slate-800"}`}>
+                ৳{data[key]}
+              </p>
+            </div>
+          ))}
+        </div>
+        <details className="border-t border-slate-100 px-3 py-2 text-sm">
+          <summary className="cursor-pointer select-none text-teal-800">Statement details</summary>
+          <div className="mt-2 space-y-3">
+            <div className="grid gap-1 sm:grid-cols-2">
+              {fields.map(([k, label]) => (
+                <p key={k} className="text-slate-600">
+                  <span className="text-slate-400">{label}:</span> {data.vendor[k] || "—"}
+                </p>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500">
+              Dates follow Asia/Dhaka. Payments settle the oldest outstanding supply first.
+            </p>
+            {data.history.length === 0 ? (
+              <p className="text-slate-500">No transactions yet.</p>
+            ) : (
+              <ul className="max-h-64 divide-y overflow-y-auto">
+                {data.history.map((e) => (
+                  <li key={e.id} className="flex justify-between gap-3 py-1.5">
+                    <span className="min-w-0">
+                      <span className="block truncate text-slate-700">
+                        {e.offer
+                          ? `${e.offer.item.snapshotName} · ${e.quantity} ${e.offer.item.unit} × ৳${e.offer.rate}`
+                          : `Payment${e.note ? " · " + e.note : ""}`}
+                      </span>
+                      <time className="text-xs text-slate-400">
+                        {new Date(e.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}
+                      </time>
+                    </span>
+                    <span className={`shrink-0 font-medium ${e.offer ? "text-slate-800" : "text-green-700"}`}>৳{e.amount}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-4 rounded-xl border bg-white p-4">
       <h2 className="text-xl font-semibold">
