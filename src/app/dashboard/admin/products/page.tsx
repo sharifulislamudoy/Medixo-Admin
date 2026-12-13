@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import { Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import Modal from "@/components/ui/Modal";
 import CreateProductModal from "@/components/admin/CreateProductModal";
 import EditProductModal from "@/components/admin/EditProductModal";
+import ProductActionsMenu from "@/components/admin/ProductActionsMenu";
+import ProductViewModal from "@/components/admin/ProductViewModal";
 
 interface Product {
   id: string;
@@ -25,7 +26,6 @@ interface Product {
   costMargin?: number | null; // Purchase Discount (%)
   stock: number;
   status: boolean;
-  availability: boolean;
   createdAt: string;
 }
 
@@ -42,9 +42,10 @@ export default function AdminProductsPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Product | null>(null);
+  const [viewProduct, setViewProduct] = useState<Product | null>(null);
   const [confirmToggle, setConfirmToggle] = useState<{
     product: Product;
-    field: "status" | "availability";
+    field: "status";
     newValue: boolean;
   } | null>(null);
 
@@ -121,7 +122,7 @@ export default function AdminProductsPage() {
     setIsEditModalOpen(true);
   };
 
-  const handleToggle = async (product: Product, field: "status" | "availability") => {
+  const handleToggle = async (product: Product, field: "status") => {
     const newValue = !product[field];
     setProducts((prev) =>
       prev.map((p) => (p.id === product.id ? { ...p, [field]: newValue } : p))
@@ -212,6 +213,7 @@ export default function AdminProductsPage() {
         <table className="w-full min-w-[1200px]">
           <thead className="bg-gray-100 border-b">
             <tr>
+              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Actions</th>
               <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Image</th>
               <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Name</th>
               <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">SKU</th>
@@ -223,8 +225,7 @@ export default function AdminProductsPage() {
               <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Purchase</th>
               <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Stock</th>
               <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Status</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">In Stock</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Actions</th>
+
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
@@ -240,6 +241,14 @@ export default function AdminProductsPage() {
                   layout
                   className="hover:bg-gray-50"
                 >
+                  <td className="px-2 py-2">
+                    <ProductActionsMenu
+                      onView={() => setViewProduct(product)}
+                      onEdit={() => handleEdit(product)}
+                      onDelete={() => setConfirmDelete(product)}
+                      onStockHistory={() => router.push(`/dashboard/admin/products/${product.id}/stock-history`)}
+                    />
+                  </td>
                   <td className="px-2 py-2">
                     <div className="relative w-12 h-12 rounded-lg overflow-hidden">
                       <Image
@@ -258,7 +267,7 @@ export default function AdminProductsPage() {
                   <td className="px-2 py-2 text-sm text-gray-600">৳{product.sellPrice}</td>
                   <td className="px-2 py-2 text-sm text-gray-600">{product.profitMargin}%</td>
                   <td className="px-2 py-2 text-sm text-gray-600">{product.costMargin != null ? `${product.costMargin}%` : '-'}</td>
-                  <td className="px-2 py-2 text-sm text-gray-600">{product.stock}</td>
+                  <td className={`px-2 py-2 text-sm font-medium ${product.stock < 0 ? "text-red-600" : "text-gray-700"}`}>{product.stock}</td>
                   {/* Status Toggle */}
                   <td className="px-2 py-2">
                     <button
@@ -279,45 +288,6 @@ export default function AdminProductsPage() {
                         }`}
                       />
                     </button>
-                  </td>
-                  {/* Availability Toggle */}
-                  <td className="px-2 py-2">
-                    <button
-                      onClick={() =>
-                        setConfirmToggle({
-                          product,
-                          field: "availability",
-                          newValue: !product.availability,
-                        })
-                      }
-                      className={`relative inline-flex items-center h-6 rounded-full w-11 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#156A98] ${
-                        product.availability ? "bg-green-600" : "bg-gray-300"
-                      }`}
-                    >
-                      <span
-                        className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow-md transition-all duration-200 ${
-                          product.availability ? "left-[calc(100%-18px)]" : "left-[2px]"
-                        }`}
-                      />
-                    </button>
-                  </td>
-                  <td className="px-2 py-2">
-                    <div className="flex space-x-3">
-                      <button
-                        onClick={() => handleEdit(product)}
-                        className="text-blue-600 hover:text-blue-800"
-                        aria-label="Edit"
-                      >
-                        <Pencil size={18} />
-                      </button>
-                      <button
-                        onClick={() => setConfirmDelete(product)}
-                        className="text-red-600 hover:text-red-800"
-                        aria-label="Delete"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
                   </td>
                 </motion.tr>
               ))}
@@ -376,6 +346,8 @@ export default function AdminProductsPage() {
       />
 
       {/* Delete Confirmation Modal */}
+      <ProductViewModal product={viewProduct} onClose={() => setViewProduct(null)} />
+
       <Modal isOpen={!!confirmDelete} onClose={() => setConfirmDelete(null)}>
         <div className="p-6">
           <h3 className="text-lg font-medium text-gray-900 mb-4">Confirm Delete</h3>
