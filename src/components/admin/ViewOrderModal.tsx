@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import Image from 'next/image';
+import { isExternalImage } from "@/lib/image-src";
 import Modal from '@/components/ui/Modal';
 
 interface OrderItem {
@@ -12,6 +13,10 @@ interface OrderItem {
   };
   quantity: number;
   price: number;
+  shortQuantity?: number;
+  missingQuantity?: number;
+  returnedQuantity?: number;
+  faultReturnQuantity?: number;
 }
 
 interface Order {
@@ -27,6 +32,8 @@ interface Order {
   paymentStatus: 'DUE' | 'PAID';
   status: string;
   totalAmount: number;
+  originalTotal?: number | null;
+  discountAmount?: number;
   items: OrderItem[];
   deliveryCode?: { code: string } | null;
 }
@@ -101,14 +108,20 @@ export default function ViewOrderModal({ isOpen, onClose, order }: Props) {
           {order.items.map((item) => (
             <div key={item.id} className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg">
               <div className="relative w-16 h-16 flex-shrink-0">
-                <Image src={item.product.image} alt={item.product.name} fill className="object-contain rounded" />
+                <Image src={item.product.image} unoptimized={isExternalImage(item.product.image)} alt={item.product.name} fill className="object-contain rounded" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-gray-800 truncate">{item.product.name}</p>
-                <p className="text-sm text-gray-500">Quantity: {item.quantity}</p>
+                <p className="text-sm text-gray-500">
+                  Quantity: {item.quantity}
+                  {!!item.shortQuantity && <span className="text-orange-600"> · Not found: {item.shortQuantity}</span>}
+                  {!!item.missingQuantity && <span className="text-purple-600"> · Missing: {item.missingQuantity}</span>}
+                  {!!item.faultReturnQuantity && <span className="text-red-600"> · Returned (our mistake): {item.faultReturnQuantity}</span>}
+                  {!!item.returnedQuantity && <span className="text-red-600"> · Returned (customer): {item.returnedQuantity}</span>}
+                </p>
               </div>
               <div className="text-right flex-shrink-0">
-                <p className="font-semibold text-[#0F9D8F]">৳{(item.price * item.quantity).toFixed(2)}</p>
+                <p className="font-semibold text-[#0F9D8F]">৳{((Math.round(item.price * 100) * item.quantity) / 100).toFixed(2)}</p>
                 <p className="text-xs text-gray-500">৳{item.price.toFixed(2)} each</p>
               </div>
             </div>
@@ -118,9 +131,23 @@ export default function ViewOrderModal({ isOpen, onClose, order }: Props) {
         {/* Totals */}
         <div className="border-t mt-6 pt-6 space-y-2">
           <div className="flex justify-between text-sm">
-            <span className="text-black">Subtotal</span>
-            <span className="text-gray-600">৳{order.totalAmount.toFixed(2)}</span>
+            <span className="text-black">Ordered</span>
+            <span className="text-gray-600">৳{(order.originalTotal ?? order.totalAmount).toFixed(2)}</span>
           </div>
+          {(order.originalTotal ?? order.totalAmount) - order.totalAmount - (order.discountAmount ?? 0) > 0.004 && (
+            <div className="flex justify-between text-sm">
+              <span className="text-black">Not found / missing / returned</span>
+              <span className="text-gray-600">
+                −৳{((order.originalTotal ?? order.totalAmount) - order.totalAmount - (order.discountAmount ?? 0)).toFixed(2)}
+              </span>
+            </div>
+          )}
+          {!!order.discountAmount && (
+            <div className="flex justify-between text-sm">
+              <span className="text-black">Offer</span>
+              <span className="text-gray-600">−৳{order.discountAmount.toFixed(2)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-sm">
             <span className="text-black">Paid</span>
             <span className="text-green-600">৳{paid.toFixed(2)}</span>
@@ -130,7 +157,7 @@ export default function ViewOrderModal({ isOpen, onClose, order }: Props) {
             <span className="text-red-600">৳{due.toFixed(2)}</span>
           </div>
           <div className="flex justify-between font-bold text-lg pt-2 border-t">
-            <span className="text-black">Total</span>
+            <span className="text-black">Customer pays</span>
             <span className="text-[#0F9D8F]">৳{order.totalAmount.toFixed(2)}</span>
           </div>
         </div>

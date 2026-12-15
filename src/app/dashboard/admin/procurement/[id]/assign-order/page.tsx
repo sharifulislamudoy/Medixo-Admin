@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
+import { isExternalImage } from "@/lib/image-src";
 import toast from 'react-hot-toast';
 import { Search, Filter, Save, ChevronDown, X, Check } from 'lucide-react';
 import { Combobox } from '@headlessui/react'; // or use a custom select; we'll use a simple select with search
@@ -456,7 +457,7 @@ export default function AssignProcurementPage() {
                       <div className="flex items-center gap-2">
                         <div className="relative w-8 h-8 flex-shrink-0 bg-gray-100 rounded border">
                           <Image
-                            src={item.productImage}
+                            src={item.productImage} unoptimized={isExternalImage(item.productImage)}
                             alt={item.productName}
                             fill
                             className="object-contain p-1"

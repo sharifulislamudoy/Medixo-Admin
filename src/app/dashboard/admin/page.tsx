@@ -4,6 +4,7 @@ import { view } from "@/lib/server";
 import ResetStoreButton from "@/components/admin/ResetStoreButton";
 import SetCutoffTimeButton from "@/components/admin/SetCutoffTimeButton";
 import DispatchButton from "@/components/admin/DispatchButton";
+import ImageProblemsCard from "@/components/admin/ImageProblemsCard";
 import SetCutoffordertimebutton from "@/components/admin/orders/SetCutoffordertimebutton";
 
 export default async function AdminDashboardHome() {
@@ -47,6 +48,8 @@ export default async function AdminDashboardHome() {
           <SetCutoffordertimebutton />
         </div>
       </div>
+
+      <ImageProblemsCard />
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">

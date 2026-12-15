@@ -15,30 +15,41 @@ export interface ViewProduct {
   image: string;
   sellPrice: number;
   costPrice: number;
-  profitMargin: number;
-  costMargin?: number | null;
   stock: number;
+  analysis?: { margin: number | null; status: string; minMargin: number };
   status: boolean;
   createdAt: string;
 }
+
+/** (a − b) / base, as a % */
+const pct = (a: number, b: number, base: number) => (a > 0 && b > 0 && base > 0 ? `${(((a - b) / base) * 100).toFixed(2)}%` : "—");
 
 const money = (n: number | null | undefined) => (n === null || n === undefined ? "—" : `৳${Number(n).toFixed(2)}`);
 
 export default function ProductViewModal({ product, onClose }: { product: ViewProduct | null; onClose: () => void }) {
   if (!product) return null;
-  const profit = product.sellPrice - product.costPrice;
 
   const rows: [string, React.ReactNode][] = [
     ["SKU", product.sku],
     ["Category", product.category.replace(/_/g, " ")],
     ["Company", product.brand?.name || "—"],
     ["Generic", product.generic?.name || "—"],
-    ["MRP", money(product.mrp)],
-    ["Cost price", money(product.costPrice)],
-    ["Sell price", money(product.sellPrice)],
-    ["Profit per unit", <span key="p" className={profit < 0 ? "text-red-600" : "text-green-700"}>{money(profit)}</span>],
-    ["Profit margin", `${Number(product.profitMargin).toFixed(2)}%`],
-    ["Purchase discount", product.costMargin != null ? `${Number(product.costMargin).toFixed(2)}%` : "—"],
+    ["MRP", product.mrp > 0 ? money(product.mrp) : "—"],
+    ["Cost", product.costPrice > 0 ? money(product.costPrice) : "—"],
+    ["Sell price", product.sellPrice > 0 ? money(product.sellPrice) : <span key="sp" className="text-red-600">Not set</span>],
+    ["Purchase discount", pct(product.mrp, product.costPrice, product.mrp)],
+    ["Discount from MRP", pct(product.mrp, product.sellPrice, product.mrp)],
+    [
+      "Profit on cost",
+      product.costPrice > 0 && product.sellPrice > 0 ? (
+        <span key="m" className={product.sellPrice < product.costPrice ? "text-red-600" : ""}>
+          {(((product.sellPrice - product.costPrice) / product.costPrice) * 100).toFixed(2)}%
+          {product.analysis && <span className="ml-1 text-xs font-normal text-gray-500">(minimum {product.analysis.minMargin}%)</span>}
+        </span>
+      ) : (
+        "—"
+      ),
+    ],
     ["Added on", new Date(product.createdAt).toLocaleDateString("en-GB")],
   ];
 

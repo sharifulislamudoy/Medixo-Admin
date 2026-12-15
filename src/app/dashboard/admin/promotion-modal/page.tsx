@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
+import { isExternalImage } from "@/lib/image-src";
 import { Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import Modal from "@/components/ui/Modal";
@@ -153,7 +154,7 @@ export default function PromotionModalPage() {
                   <td className="px-6 py-4">
                     <div className="relative w-16 h-16 rounded-lg overflow-hidden">
                       <Image
-                        src={modal.imageUrl}
+                        src={modal.imageUrl} unoptimized={isExternalImage(modal.imageUrl)}
                         alt={modal.title}
                         fill
                         className="object-cover"

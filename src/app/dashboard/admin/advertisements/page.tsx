@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
+import { isExternalImage } from "@/lib/image-src";
 import { Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import Modal from "@/components/ui/Modal";
@@ -118,7 +119,7 @@ export default function AdminAdvertisementsPage() {
                   <td className="px-4 py-3">
                     <div className="relative w-16 h-16 rounded-lg overflow-hidden">
                       <Image
-                        src={ad.imageUrl}
+                        src={ad.imageUrl} unoptimized={isExternalImage(ad.imageUrl)}
                         alt={ad.title}
                         fill
                         className="object-cover"

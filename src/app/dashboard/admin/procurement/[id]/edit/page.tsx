@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
+import { isExternalImage } from "@/lib/image-src";
 import toast from 'react-hot-toast';
 import { Search, Filter, Save, ArrowLeft } from 'lucide-react';
 
@@ -221,7 +222,7 @@ export default function EditProcurementPage() {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="relative w-10 h-10 flex-shrink-0 bg-gray-100 rounded-lg border border-gray-200 overflow-hidden">
-                        <Image src={item.productImage} alt={item.productName} fill className="object-contain p-1" />
+                        <Image src={item.productImage} unoptimized={isExternalImage(item.productImage)} alt={item.productName} fill className="object-contain p-1" />
                       </div>
                       <div className="min-w-0">
                         <p className="font-medium text-gray-800 truncate">{item.productName}</p>

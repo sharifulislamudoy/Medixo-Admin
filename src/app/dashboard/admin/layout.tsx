@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
+import ImageHealthAutoCheck from "@/components/admin/ImageHealthAutoCheck";
 
 export default function AdminLayout({
   children,
@@ -18,6 +19,8 @@ export default function AdminLayout({
     { name: "Marquee", href: "/dashboard/admin/marquee" },
     { name: "Users", href: "/dashboard/admin/users" },
     { name: "Products", href: "/dashboard/admin/products" },
+    { name: "Pricing", href: "/dashboard/admin/pricing" },
+    { name: "Images", href: "/dashboard/admin/images" },
     { name: "Orders", href: "/dashboard/admin/orders" },
     { name: "Procurements", href: "/dashboard/admin/procurement" },
     { name: "Vendors", href: "/dashboard/admin/vendors" },
@@ -32,6 +35,7 @@ export default function AdminLayout({
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
+      <ImageHealthAutoCheck />
       {/* Top gradient bar */}
       <div className="h-1 w-full bg-gradient-to-r from-[#156A98] via-[#0F9D8F] to-[#156A98]" />
 

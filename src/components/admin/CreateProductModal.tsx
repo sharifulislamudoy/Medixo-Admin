@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import Modal from "@/components/ui/Modal";
 import toast from "react-hot-toast";
 import ImagePickerField from "@/components/media/ImagePickerField";
+import PriceFields, { belowMinimum, priceBody, priceErrors, type PriceForm } from "@/components/admin/PriceFields";
 
 export const productCategories = [
   "MEDICINE",
@@ -31,39 +32,36 @@ interface Props {
 const emptyForm = {
   name: "",
   category: "MEDICINE",
-  mrp: "",
   genericName: "",
   brandName: "",
   image: "",
-  costPrice: "",
-  profitMargin: "",
-  costMargin: "", // Purchase Discount (%)
   stock: "0",
 };
 
 const inputClass =
   "w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black";
 
+const emptyPrices: PriceForm = { mrp: "", costPrice: "", sellPrice: "" };
+
 export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props) {
   const [form, setForm] = useState(emptyForm);
+  const [prices, setPrices] = useState<PriceForm>(emptyPrices);
+  const [minMargin, setMinMargin] = useState(1.5);
+  const [autoDiscount, setAutoDiscount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    fetch("/api/admin/pricing/settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => {
+        if (!s) return;
+        setMinMargin(s.minMargin);
+        setAutoDiscount(s.newProductDiscount);
+      })
+      .catch(() => {});
+  }, [isOpen]);
   const [loading, setLoading] = useState(false);
   const [genericSuggestions, setGenericSuggestions] = useState<string[]>([]);
   const [brandSuggestions, setBrandSuggestions] = useState<string[]>([]);
-
-  const computedSellPrice = (): string => {
-    const cost = parseFloat(form.costPrice);
-    const margin = parseFloat(form.profitMargin);
-    if (isNaN(cost) || isNaN(margin)) return "0.00";
-    return (cost * (1 + margin / 100)).toFixed(2);
-  };
-
-  // (MRP - Cost) / MRP x 100
-  const suggestedPurchaseDiscount = (): string | null => {
-    const cost = parseFloat(form.costPrice);
-    const mrp = parseFloat(form.mrp);
-    if (isNaN(cost) || isNaN(mrp) || mrp <= 0 || cost <= 0) return null;
-    return (((mrp - cost) / mrp) * 100).toFixed(2);
-  };
 
   useEffect(() => {
     fetch("/api/generics").then(res => res.json()).then(setGenericSuggestions).catch(() => {});
@@ -72,10 +70,13 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.category || !form.mrp || !form.image || !form.costPrice || !form.profitMargin) {
+    if (!form.name || !form.category || !form.image) {
       toast.error("Please fill all required fields");
       return;
     }
+    const errs = priceErrors(prices);
+    if (errs.length) return void toast.error(errs[0]);
+    if (belowMinimum(prices, minMargin) && !confirm(`Sell price is under cost + ${minMargin}% minimum profit. Save anyway?`)) return;
 
     setLoading(true);
     const toastId = toast.loading("Creating product...");
@@ -84,17 +85,21 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
       const res = await fetch("/api/admin/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, stock: form.stock === "" ? "0" : form.stock }),
+        body: JSON.stringify({ ...form, stock: form.stock === "" ? "0" : form.stock, ...priceBody(prices) }),
       });
 
-      if (!res.ok) throw new Error("Failed to create");
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || d.message || "Failed to create product");
+      }
 
       toast.success("Product created", { id: toastId });
       onSuccess();
       onClose();
       setForm(emptyForm);
-    } catch {
-      toast.error("Failed to create product", { id: toastId });
+      setPrices(emptyPrices);
+    } catch (err) {
+      toast.error((err as Error).message || "Failed to create product", { id: toastId });
     } finally {
       setLoading(false);
     }
@@ -103,8 +108,6 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
-
-  const discountHint = suggestedPurchaseDiscount();
 
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
@@ -134,12 +137,6 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
             </select>
           </div>
 
-          {/* MRP */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">MRP *</label>
-            <input type="number" step="any" min="0" name="mrp" value={form.mrp} onChange={handleChange} className={inputClass} required />
-          </div>
-
           {/* Generic */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Generic</label>
@@ -159,7 +156,7 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
 
           {/* Brand */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Brand</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Company</label>
             <input
               type="text"
               name="brandName"
@@ -182,49 +179,16 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
             onChange={(url) => setForm(prev => ({ ...prev, image: url }))}
           />
 
-          {/* Cost Price */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Cost Price *</label>
-            <input type="number" step="any" min="0" name="costPrice" value={form.costPrice} onChange={handleChange} className={inputClass} required />
-          </div>
-
-          {/* Profit Margin */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Profit Margin (%) *</label>
-            <input type="number" step="any" min="0" name="profitMargin" value={form.profitMargin} onChange={handleChange} className={inputClass} required />
-          </div>
-
-          {/* Purchase Discount (stored as costMargin) */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Purchase Discount (%)</label>
-            <input
-              type="number"
-              step="any"
-              min="0"
-              name="costMargin"
-              value={form.costMargin}
-              onChange={handleChange}
-              className={inputClass}
-              placeholder="Optional, defaults to profit margin if empty"
-            />
-            {discountHint && (
-              <button
-                type="button"
-                onClick={() => setForm(prev => ({ ...prev, costMargin: discountHint }))}
-                className="mt-1 text-xs text-[#156A98] hover:underline"
-              >
-                From MRP & Cost: {discountHint}% — use this
-              </button>
-            )}
-          </div>
-
-          {/* Computed Sell Price (read-only) */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Sell Price (auto)</label>
-            <div className="w-full border border-gray-200 bg-gray-50 rounded-lg px-4 py-2 text-gray-700">
-              ৳ {computedSellPrice()}
-            </div>
-          </div>
+          <PriceFields
+            value={prices}
+            onChange={setPrices}
+            minMargin={minMargin}
+            note={
+              autoDiscount != null
+                ? `Leave the sell price empty and it is set automatically: MRP − ${autoDiscount}% (never under cost + ${minMargin}%).`
+                : "You can leave prices empty and set them later. Without a sell price the product stays hidden from customers."
+            }
+          />
 
           {/* Stock (Quantity) */}
           <div>

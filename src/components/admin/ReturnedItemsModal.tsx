@@ -3,12 +3,15 @@
 
 import { motion } from 'framer-motion';
 import Image from 'next/image';
+import { isExternalImage } from "@/lib/image-src";
 import Modal from '@/components/ui/Modal';
 
 interface ReturnedItem {
   productName: string;
   productImage: string;
   returnedQuantity: number;
+  customerReturned?: number;
+  ourFaultReturned?: number;
   price: number;
   total: number;
 }
@@ -47,11 +50,15 @@ export default function ReturnedItemsModal({ isOpen, onClose, items, loading }: 
             {items.map((item, idx) => (
               <div key={idx} className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg">
                 <div className="relative w-12 h-12 flex-shrink-0">
-                  <Image src={item.productImage} alt={item.productName} fill className="object-contain rounded" />
+                  <Image src={item.productImage} unoptimized={isExternalImage(item.productImage)} alt={item.productName} fill className="object-contain rounded" />
                 </div>
                 <div className="flex-1">
                   <p className="font-medium text-gray-800">{item.productName}</p>
-                  <p className="text-sm text-gray-500">Returned: {item.returnedQuantity}</p>
+                  <p className="text-sm text-gray-500">
+                    Returned: {item.returnedQuantity}
+                    {!!item.customerReturned && ` · customer: ${item.customerReturned}`}
+                    {!!item.ourFaultReturned && ` · our mistake: ${item.ourFaultReturned}`}
+                  </p>
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-[#0F9D8F]">৳{item.total.toFixed(2)}</p>
@@ -60,7 +67,7 @@ export default function ReturnedItemsModal({ isOpen, onClose, items, loading }: 
               </div>
             ))}
             <div className="border-t pt-4 flex justify-between font-bold">
-              <span>Total Refund</span>
+              <span>Returned value</span>
               <span className="text-[#0F9D8F]">
                 ৳{items.reduce((sum, i) => sum + i.total, 0).toFixed(2)}
               </span>

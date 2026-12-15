@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
+import { isExternalImage } from "@/lib/image-src";
 import Modal from '@/components/ui/Modal';
-import { Search, X } from 'lucide-react';
+import { Search, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import debounce from 'lodash.debounce';
 
@@ -18,6 +19,10 @@ interface OrderItem {
   };
   quantity: number;
   price: number;
+  shortQuantity?: number;
+  missingQuantity?: number;
+  returnedQuantity?: number;
+  faultReturnQuantity?: number;
 }
 
 interface Order {
@@ -25,6 +30,7 @@ interface Order {
   invoiceNo: string;
   items: OrderItem[];
   totalAmount: number;
+  paymentStatus?: string;
 }
 
 interface ProductSearchResult {
@@ -35,6 +41,18 @@ interface ProductSearchResult {
   sellPrice: number;
 }
 
+/** Same numbers the server saves (worked out on the server) */
+interface Invoice {
+  gross: number;
+  ourSide: number;
+  customerReturns: number;
+  billed: number;
+  offerBase: number;
+  offerApplies: boolean;
+  discount: number;
+  total: number;
+}
+
 interface Props {
   isOpen: boolean;
   onClose: () => void;
@@ -42,18 +60,59 @@ interface Props {
   onSuccess: () => void;
 }
 
+type Field = 'quantity' | 'shortQuantity' | 'missingQuantity' | 'returnedQuantity' | 'faultReturnQuantity';
+const OUTCOMES: { field: Field; label: string; hint: string }[] = [
+  { field: 'shortQuantity', label: 'Not found', hint: 'Could not buy it (our side: offer stays)' },
+  { field: 'missingQuantity', label: 'Missing', hint: 'Left out while packing (our side: offer stays)' },
+  { field: 'faultReturnQuantity', label: 'Return (our mistake)', hint: 'Wrong item, damaged, near expiry (offer stays)' },
+  { field: 'returnedQuantity', label: 'Return (customer)', hint: "Customer didn't want it (no offer on it)" },
+];
+
+const n = (v: number | undefined) => v ?? 0;
+const taka = (v: number) => `৳${v.toFixed(2)}`;
+const lineValue = (price: number, qty: number) => (Math.round(price * 100) * qty) / 100;
+
 export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Props) {
   const [items, setItems] = useState<OrderItem[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState<ProductSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [preview, setPreview] = useState<{ before: Invoice; invoice: Invoice } | null>(null);
+  const [previewError, setPreviewError] = useState('');
 
   useEffect(() => {
-    if (order) {
-      setItems(order.items);
-    }
+    if (order) setItems(order.items);
   }, [order]);
+
+  const payload = items.map((i) => ({
+    productId: i.productId,
+    quantity: i.quantity,
+    shortQuantity: n(i.shortQuantity),
+    missingQuantity: n(i.missingQuantity),
+    returnedQuantity: n(i.returnedQuantity),
+    faultReturnQuantity: n(i.faultReturnQuantity),
+  }));
+  const payloadKey = JSON.stringify(payload);
+
+  // Server calculates the new total (offer rule included) while you edit
+  useEffect(() => {
+    if (!order || items.length === 0) return;
+    const handler = debounce(async () => {
+      const res = await fetch(`/api/admin/orders/${order.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: JSON.parse(payloadKey), preview: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setPreview(data);
+        setPreviewError('');
+      } else setPreviewError(data.error || 'Check the numbers');
+    }, 300);
+    handler();
+    return () => handler.cancel();
+  }, [order, payloadKey, items.length]);
 
   // Debounced search
   useEffect(() => {
@@ -81,42 +140,40 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
     setItems((prev) => {
       const existing = prev.find((i) => i.productId === product.id);
       if (existing) {
-        // Increase quantity by 1
-        return prev.map((i) =>
-          i.productId === product.id ? { ...i, quantity: i.quantity + 1 } : i
-        );
-      } else {
-        // Add new item with quantity 1
-        const newItem: OrderItem = {
-          id: '', // temporary, will be replaced on save
-          productId: product.id,
-          product: {
-            name: product.name,
-            image: product.image,
-            sku: product.sku,
-          },
-          quantity: 1,
-          price: product.sellPrice,
-        };
-        return [...prev, newItem];
+        return prev.map((i) => (i.productId === product.id ? { ...i, quantity: i.quantity + 1 } : i));
       }
+      return [
+        ...prev,
+        {
+          id: '',
+          productId: product.id,
+          product: { name: product.name, image: product.image, sku: product.sku },
+          quantity: 1,
+          price: product.sellPrice, // new line: today's price (existing lines keep their price)
+        },
+      ];
     });
     setSearchTerm('');
     setSearchResults([]);
   };
 
-  const updateQuantity = (productId: string, newQuantity: number) => {
-    if (newQuantity < 0) return;
-    if (newQuantity === 0) {
-      setItems((prev) => prev.filter((i) => i.productId !== productId));
-    } else {
-      setItems((prev) =>
-        prev.map((i) => (i.productId === productId ? { ...i, quantity: newQuantity } : i))
-      );
-    }
+  const setField = (productId: string, field: Field, value: number) => {
+    const v = Math.max(field === 'quantity' ? 1 : 0, Math.floor(Number.isFinite(value) ? value : 0));
+    setItems((prev) => prev.map((i) => (i.productId === productId ? { ...i, [field]: v } : i)));
   };
 
-  const totalAmount = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  // "Not found" for the whole line: keeps the line on the invoice so the offer and the record stay right
+  const markNotFound = (item: OrderItem) =>
+    setField(
+      item.productId,
+      'shortQuantity',
+      item.quantity - n(item.missingQuantity) - n(item.returnedQuantity) - n(item.faultReturnQuantity),
+    );
+
+  const removeLine = (productId: string) => {
+    if (!confirm("Remove this product from the order? Use this only if the customer asked to remove it. If we couldn't buy it, use \"Not found\" instead.")) return;
+    setItems((prev) => prev.filter((i) => i.productId !== productId));
+  };
 
   const handleSave = async () => {
     if (!order) return;
@@ -124,25 +181,28 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
       toast.error('Order must have at least one item');
       return;
     }
-
     setSaving(true);
     try {
       const res = await fetch(`/api/admin/orders/${order.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: items.map(i => ({ productId: i.productId, quantity: i.quantity })) }),
+        body: JSON.stringify({ items: payload }),
       });
-      if (!res.ok) throw new Error('Failed to update');
-      toast.success('Order updated');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to update');
+      if (data.refund > 0) toast.success(`Order updated. Customer already paid: give back ${taka(data.refund)}`, { duration: 8000 });
+      else if (data.refund < 0) toast.success(`Order updated. Collect ${taka(-data.refund)} more`, { duration: 8000 });
+      else toast.success('Order updated');
       onSuccess();
     } catch (error) {
-      toast.error('Update failed');
+      toast.error(error instanceof Error ? error.message : 'Update failed');
     } finally {
       setSaving(false);
     }
   };
 
   if (!order) return null;
+  const inv = preview?.invoice;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
@@ -150,7 +210,7 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -20 }}
-        className="max-h-[80vh] overflow-y-auto p-1"
+        className="max-h-[85vh] overflow-y-auto p-1"
       >
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-2xl font-bold text-gray-800">Edit Order #{order.invoiceNo}</h2>
@@ -163,7 +223,7 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
         <div className="relative mb-6">
           <input
             type="text"
-            placeholder="Search products by name or SKU..."
+            placeholder="Add a product: search by name or SKU..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full border border-gray-300 rounded-lg pl-10 pr-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
@@ -183,7 +243,7 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
                   className="flex items-center gap-3 p-2 hover:bg-gray-50 cursor-pointer"
                 >
                   <div className="relative w-8 h-8 flex-shrink-0">
-                    <Image src={product.image} alt={product.name} fill className="object-contain rounded" />
+                    <Image src={product.image} unoptimized={isExternalImage(product.image)} alt={product.name} fill className="object-contain rounded" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-gray-900 truncate">{product.name}</p>
@@ -196,56 +256,109 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
           )}
         </div>
 
-        {/* Current Items */}
-        <div className="space-y-4">
-          {items.map((item) => (
-            <div key={item.productId} className="flex items-center gap-3">
-              <div className="relative w-12 h-12 flex-shrink-0">
-                <Image src={item.product.image} alt={item.product.name} fill className="object-contain rounded" />
+        {/* Lines */}
+        <div className="space-y-3">
+          {items.map((item) => {
+            const kept =
+              item.quantity - n(item.shortQuantity) - n(item.missingQuantity) - n(item.returnedQuantity) - n(item.faultReturnQuantity);
+            return (
+              <div key={item.productId} className={`rounded-lg border p-3 ${kept < 0 ? 'border-red-400 bg-red-50' : 'border-gray-200'}`}>
+                <div className="flex items-center gap-3">
+                  <div className="relative w-12 h-12 flex-shrink-0">
+                    <Image src={item.product.image} unoptimized={isExternalImage(item.product.image)} alt={item.product.name} fill className="object-contain rounded" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-gray-800 truncate">{item.product.name}</p>
+                    <p className="text-xs text-gray-500">
+                      {taka(item.price)} each{item.id ? ' (price locked from the order)' : ' (new line: today’s price)'}
+                    </p>
+                  </div>
+                  <label className="text-xs text-gray-600">
+                    Ordered
+                    <input
+                      type="number"
+                      min={1}
+                      value={item.quantity}
+                      onChange={(e) => setField(item.productId, 'quantity', Number(e.target.value))}
+                      className="ml-1 w-16 rounded border border-gray-300 px-2 py-1 text-black"
+                    />
+                  </label>
+                  <button onClick={() => removeLine(item.productId)} className="text-gray-400 hover:text-red-600" title="Customer asked to remove">
+                    <Trash2 size={18} />
+                  </button>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {OUTCOMES.map(({ field, label, hint }) => (
+                    <label key={field} className="text-xs text-gray-600" title={hint}>
+                      {label}
+                      <input
+                        type="number"
+                        min={0}
+                        value={n(item[field])}
+                        onChange={(e) => setField(item.productId, field, Number(e.target.value))}
+                        className="mt-0.5 w-full rounded border border-gray-300 px-2 py-1 text-black"
+                      />
+                    </label>
+                  ))}
+                </div>
+                <div className="mt-2 flex items-center justify-between text-xs">
+                  <button
+                    onClick={() => markNotFound(item)}
+                    className="rounded border border-orange-300 px-2 py-1 text-orange-700 hover:bg-orange-50"
+                  >
+                    Mark all not found
+                  </button>
+                  <span className={kept < 0 ? 'font-semibold text-red-600' : 'text-gray-600'}>
+                    Customer keeps {kept} → <span className="font-semibold text-[#0F9D8F]">{taka(lineValue(item.price, Math.max(0, kept)))}</span>
+                  </span>
+                </div>
               </div>
-              <div className="flex-1">
-                <p className="font-medium text-gray-800">{item.product.name}</p>
-                <p className="text-xs text-gray-500">SKU: {item.product.sku}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                  className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center hover:bg-gray-300"
-                >
-                  –
-                </button>
-                <span className="w-12 text-center text-black">{item.quantity}</span>
-                <button
-                  onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                  className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center hover:bg-gray-300"
-                >
-                  +
-                </button>
-              </div>
-              <div className="text-right w-20">
-                <p className="font-semibold text-[#0F9D8F]">৳{(item.price * item.quantity).toFixed(2)}</p>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        {/* Total */}
-        <div className="border-t mt-6 pt-4 flex justify-between font-bold text-lg">
-          <span className="text-black">Total</span>
-          <span className="text-[#0F9D8F]">৳{totalAmount.toFixed(2)}</span>
+        {/* Totals from the server */}
+        <div className="border-t mt-6 pt-4 space-y-1 text-sm">
+          {previewError ? (
+            <p className="text-red-600">{previewError}</p>
+          ) : inv ? (
+            <>
+              <Row label="Ordered" value={taka(inv.gross)} />
+              {inv.ourSide > 0 && <Row label="Not found / missing / our-mistake returns" value={`−${taka(inv.ourSide)}`} />}
+              {inv.customerReturns > 0 && <Row label="Customer returns" value={`−${taka(inv.customerReturns)}`} />}
+              {inv.discount > 0 && <Row label="Offer (1%)" value={`−${taka(inv.discount)}`} />}
+              {preview!.before.offerApplies && !inv.offerApplies && (
+                <p className="text-xs text-amber-700">
+                  Customer returns bring the order to ৳4,000 or less (ordered − customer returns = {taka(inv.offerBase)}), so the offer is removed.
+                </p>
+              )}
+              <div className="flex justify-between font-bold text-lg pt-1">
+                <span className="text-black">Customer pays</span>
+                <span className="text-[#0F9D8F]">{taka(inv.total)}</span>
+              </div>
+              {Math.abs(inv.total - preview!.before.total) > 0.004 && (
+                <p className="text-xs text-gray-500">
+                  Was {taka(preview!.before.total)}
+                  {order.paymentStatus === 'PAID' &&
+                    (inv.total < preview!.before.total
+                      ? ` · already paid: give back ${taka(preview!.before.total - inv.total)}`
+                      : ` · already paid: collect ${taka(inv.total - preview!.before.total)} more`)}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="text-gray-500">Calculating…</p>
+          )}
         </div>
 
-        {/* Buttons */}
         <div className="flex gap-3 mt-6">
-          <button
-            onClick={onClose}
-            className="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600 transition"
-          >
+          <button onClick={onClose} className="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600 transition">
             Cancel
           </button>
           <button
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || !!previewError}
             className="flex-1 bg-[#0F9D8F] text-white py-2 rounded-lg hover:bg-[#0c7d72] transition disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save Changes'}
@@ -253,5 +366,14 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
         </div>
       </motion.div>
     </Modal>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between">
+      <span className="text-black">{label}</span>
+      <span className="text-gray-600">{value}</span>
+    </div>
   );
 }

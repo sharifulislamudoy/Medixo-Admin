@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 
 import Image from 'next/image';
+import { isExternalImage } from "@/lib/image-src";
 import toast from 'react-hot-toast';
 import { ArrowLeft, CheckCircle, XCircle } from 'lucide-react';
 import BidMonitor from '@/components/admin/BidMonitor';
@@ -173,7 +174,7 @@ export default function ViewProcurementPage() {
                     <div className="flex items-center gap-3">
                       <div className="relative w-12 h-12 flex-shrink-0 bg-gray-100 rounded-lg border border-gray-200 overflow-hidden">
                         <Image
-                          src={item.product.image}
+                          src={item.product.image} unoptimized={isExternalImage(item.product.image)}
                           alt={item.product.name}
                           fill
                           className="object-contain p-1"

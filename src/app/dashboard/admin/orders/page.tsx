@@ -41,6 +41,9 @@ interface OrderItem {
     sku: string;
   };
   returnedQuantity: number;
+  faultReturnQuantity: number;
+  missingQuantity: number;
+  shortQuantity: number;
   quantity: number;
   price: number;
 }
@@ -508,12 +511,12 @@ const handleCreateProcurement = () => {
                         {order.status}
                       </span>
                       <div className="mt-2">
-                        {order.items.some((item) => item.returnedQuantity > 0) ? (
+                        {order.items.some((item) => item.returnedQuantity + item.faultReturnQuantity > 0) ? (
                           <button
                             onClick={() => handleViewReturns(order.id)}
                             className="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
                           >
-                            {order.items.reduce((sum, item) => sum + item.returnedQuantity, 0)} items
+                            {order.items.reduce((sum, item) => sum + item.returnedQuantity + item.faultReturnQuantity, 0)} items
                           </button>
                         ) : (
                           <span className="text-gray-400"></span>

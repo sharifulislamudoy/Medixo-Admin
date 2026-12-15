@@ -1,15 +1,30 @@
 "use client";
+// Admin > Products: product details AND prices in one list.
+// Filter by category / company / generic / price status, sort, tick products and change prices in bulk.
 
-import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import { isExternalImage } from "@/lib/image-src";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import { Percent } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import CreateProductModal from "@/components/admin/CreateProductModal";
 import EditProductModal from "@/components/admin/EditProductModal";
 import ProductActionsMenu from "@/components/admin/ProductActionsMenu";
 import ProductViewModal from "@/components/admin/ProductViewModal";
+import BulkPriceModal, { type BulkTarget } from "@/components/admin/BulkPriceModal";
+import ProductFilters, {
+  describeFilters,
+  emptyFilters,
+  filterQuery,
+  PRICE_STATUS,
+  refreshFacets,
+  STATUS_TONE,
+  targetFilter,
+  useFacets,
+  type Filters,
+} from "@/components/admin/ProductFilters";
 
 interface Product {
   id: string;
@@ -17,391 +32,384 @@ interface Product {
   category: string;
   sku: string;
   mrp: number;
-  generic: { name: string } | null;
-  brand: { name: string } | null;
-  image: string;
-  sellPrice: number;
   costPrice: number;
-  profitMargin: number;
-  costMargin?: number | null; // Purchase Discount (%)
+  sellPrice: number;
+  offMrp: number | null;
+  generic: { id: string; name: string } | null;
+  brand: { id: string; name: string } | null;
+  image: string;
   stock: number;
   status: boolean;
   createdAt: string;
+  analysis: { status: string; margin: number | null; minMargin: number };
 }
 
-const PAGE_SIZE = 50;
+type Page = { total: number; page: number; pages: number; pageSize: number; counts: Record<string, number>; items: Product[] };
+
+const taka = (n: number) => `৳${n.toFixed(2)}`;
+
+function readUrl(): { filters: Filters; page: number } {
+  if (typeof window === "undefined") return { filters: emptyFilters, page: 1 };
+  const p = new URLSearchParams(window.location.search);
+  const f = { ...emptyFilters };
+  for (const k of Object.keys(f) as (keyof Filters)[]) if (p.get(k)) f[k] = p.get(k)!;
+  return { filters: f, page: Number(p.get("page")) || 1 };
+}
 
 export default function AdminProductsPage() {
   const router = useRouter();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [filtered, setFiltered] = useState<Product[]>([]);
-  const [search, setSearch] = useState("");
+  const facets = useFacets();
+  const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [page, setPage] = useState(1);
+  const [ready, setReady] = useState(false);
+  const [data, setData] = useState<Page | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [allMatching, setAllMatching] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Product | null>(null);
   const [viewProduct, setViewProduct] = useState<Product | null>(null);
-  const [confirmToggle, setConfirmToggle] = useState<{
-    product: Product;
-    field: "status";
-    newValue: boolean;
-  } | null>(null);
+  const [confirmToggle, setConfirmToggle] = useState<{ product: Product; newValue: boolean } | null>(null);
 
-  const fetchProducts = async () => {
+  // filters live in the address bar, so Back (e.g. from stock history) returns to the same list
+  useEffect(() => {
+    const u = readUrl();
+    setFilters(u.filters);
+    setPage(u.page);
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const qs = filterQuery({ ...filters, ...(filters.sort === "newest" ? { sort: "", dir: "" } : {}), page: page > 1 ? String(page) : "" });
+    window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+  }, [filters, page, ready]);
+
+  const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/products");
-      if (!res.ok) {
-        if (res.status === 401) {
-          toast.error("You are not authorized. Please log in as admin.");
-          router.push("/login");
-          return;
-        }
-        throw new Error(`Failed to fetch: ${res.status}`);
+      const res = await fetch(`/api/admin/catalog?${filterQuery({ ...filters, page: String(page) })}`, { cache: "no-store" });
+      if (res.status === 401) {
+        toast.error("You are not authorized. Please log in as admin.");
+        router.push("/login");
+        return;
       }
-      const data = await res.json();
-      setProducts(data);
-      setFiltered(data);
-    } catch (error) {
-      console.error("Error fetching products:", error);
+      if (!res.ok) throw new Error(String(res.status));
+      setData(await res.json());
+    } catch {
       toast.error("Failed to load products");
     } finally {
       setLoading(false);
     }
+  }, [filters, page, router]);
+
+  useEffect(() => {
+    if (ready) void fetchProducts();
+  }, [fetchProducts, ready]);
+
+  const changeFilters = (f: Filters) => {
+    setFilters(f);
+    setPage(1);
+    // a new filter = a new list: forget what was ticked
+    setSelected(new Set());
+    setAllMatching(false);
   };
 
-  useEffect(() => {
-    fetchProducts();
-  }, []);
-
-  useEffect(() => {
-    const lower = search.toLowerCase();
-    setFiltered(
-      products.filter(
-        (p) =>
-          p.name.toLowerCase().includes(lower) ||
-          p.sku.toLowerCase().includes(lower) ||
-          p.generic?.name.toLowerCase().includes(lower) ||
-          p.brand?.name.toLowerCase().includes(lower)
-      )
-    );
-  }, [search, products]);
-
-  // 4,500+ products: render one page at a time
-  useEffect(() => setPage(1), [search]);
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const afterSave = () => {
+    refreshFacets();
+    void fetchProducts();
+  };
 
   const handleDelete = async (product: Product) => {
     const toastId = toast.loading("Deleting product...");
     try {
-      const res = await fetch(`/api/admin/products/${product.id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        if (res.status === 401) {
-          toast.error("Unauthorized. Please log in again.", { id: toastId });
-          router.push("/login");
-          return;
-        }
-        throw new Error("Failed to delete");
-      }
+      const res = await fetch(`/api/admin/products/${product.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Failed to delete");
       toast.success("Product deleted", { id: toastId });
-      fetchProducts();
-    } catch (error) {
+      afterSave();
+    } catch {
       toast.error("Failed to delete", { id: toastId });
     }
     setConfirmDelete(null);
   };
 
-  const handleEdit = (product: Product) => {
-    setSelectedProduct(product);
-    setIsEditModalOpen(true);
-  };
-
-  const handleToggle = async (product: Product, field: "status") => {
-    const newValue = !product[field];
-    setProducts((prev) =>
-      prev.map((p) => (p.id === product.id ? { ...p, [field]: newValue } : p))
-    );
-    setFiltered((prev) =>
-      prev.map((p) => (p.id === product.id ? { ...p, [field]: newValue } : p))
-    );
-
-    const toastId = toast.loading(`Updating ${field}...`);
+  const handleToggle = async (product: Product, newValue: boolean) => {
+    const toastId = toast.loading("Updating status...");
     try {
       const res = await fetch(`/api/admin/products/${product.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ [field]: newValue }),
+        body: JSON.stringify({ status: newValue }),
       });
       if (!res.ok) {
-        if (res.status === 401) {
-          toast.error("Unauthorized. Please log in again.", { id: toastId });
-          router.push("/login");
-          return;
-        }
-        const error = await res.json();
+        const error = await res.json().catch(() => ({}));
         throw new Error(error.error || "Failed to update");
       }
-      toast.success(`${field} updated`, { id: toastId });
-      fetchProducts();
-    } catch (error: any) {
-      setProducts((prev) =>
-        prev.map((p) => (p.id === product.id ? { ...p, [field]: !newValue } : p))
-      );
-      setFiltered((prev) =>
-        prev.map((p) => (p.id === product.id ? { ...p, [field]: !newValue } : p))
-      );
-      toast.error(error.message || "Failed to update", { id: toastId });
+      toast.success("Status updated", { id: toastId });
+      void fetchProducts();
+    } catch (error) {
+      toast.error((error as Error).message || "Failed to update", { id: toastId });
     }
     setConfirmToggle(null);
   };
 
-  const rowVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: (i: number) => ({
-      opacity: 1,
-      y: 0,
-      transition: { delay: i * 0.03, duration: 0.3 },
-    }),
-    exit: { opacity: 0, x: -20, transition: { duration: 0.2 } },
+  const items = data?.items ?? [];
+  const pageAllTicked = items.length > 0 && items.every((p) => selected.has(p.id));
+  const tickPage = (on: boolean) => {
+    const s = new Set(selected);
+    items.forEach((p) => (on ? s.add(p.id) : s.delete(p.id)));
+    setSelected(s);
+    if (!on) setAllMatching(false);
+  };
+  const tick = (id: string, on: boolean) => {
+    const s = new Set(selected);
+    if (on) s.add(id);
+    else s.delete(id);
+    setSelected(s);
+    if (!on) setAllMatching(false);
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#0F9D8F]"></div>
-      </div>
-    );
-  }
+  const filterText = describeFilters(filters, facets);
+  const bulkTarget = useMemo<BulkTarget | null>(() => {
+    if (allMatching || selected.size === 0) return { filter: targetFilter(filters) };
+    return { productIds: [...selected] };
+  }, [allMatching, selected, filters]);
+  const bulkLabel =
+    allMatching || selected.size === 0
+      ? `${filterText ? `All ${data?.total ?? 0} products matching: ${filterText}` : `ALL ${data?.total ?? 0} products`}`
+      : `${selected.size} selected product(s)`;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-      className="space-y-6"
-    >
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold text-gray-800">Products</h1>
-        <div className="flex items-center gap-3">
-          <input
-            type="text"
-            placeholder="Search products..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
-          />
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+    <div className="space-y-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-800">Products</h1>
+          <p className="text-sm text-gray-500">Details and prices in one place. Products that need a price decision are listed in Pricing.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setBulkOpen(true)}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#156A98] px-4 py-2 text-[#156A98] hover:bg-[#156A98]/5"
+          >
+            <Percent size={16} /> Bulk price change
+          </button>
+          <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white px-6 py-2 rounded-lg shadow-md hover:shadow-lg whitespace-nowrap"
+            className="whitespace-nowrap rounded-lg bg-gradient-to-r from-[#156A98] to-[#0F9D8F] px-6 py-2 text-white shadow-md hover:shadow-lg"
           >
             + Add Product
-          </motion.button>
+          </button>
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-xl shadow overflow-x-auto">
-        <table className="w-full min-w-[1200px]">
-          <thead className="bg-gray-100 border-b">
-            <tr>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Actions</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Image</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Name</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">SKU</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Brand</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">MRP</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Cost</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Sell</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Margin</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Purchase</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Stock</th>
-              <th className="px-2 py-2 text-left text-sm font-medium text-gray-500 uppercase">Status</th>
+      <ProductFilters value={filters} onChange={changeFilters} facets={facets} />
 
+      {data && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-gray-600">{data.total} products</span>
+          {Object.entries(PRICE_STATUS)
+            .filter(([k]) => k !== "ALERT" && k !== "OK" && data.counts[k])
+            .map(([k, label]) => (
+              <button
+                key={k}
+                onClick={() => changeFilters({ ...filters, price: filters.price === k ? "" : k })}
+                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_TONE[k]} ${filters.price === k ? "ring-2 ring-[#0F9D8F]" : ""}`}
+              >
+                {label}: {data.counts[k]}
+              </button>
+            ))}
+        </div>
+      )}
+
+      {(selected.size > 0 || allMatching) && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-[#0F9D8F]/10 px-4 py-2 text-sm text-gray-800">
+          <span className="font-medium">{allMatching ? `All ${data?.total ?? 0} matching products selected` : `${selected.size} selected`}</span>
+          {!allMatching && pageAllTicked && (data?.total ?? 0) > selected.size && (
+            <button onClick={() => setAllMatching(true)} className="text-[#156A98] underline">
+              Select all {data?.total} matching products
+            </button>
+          )}
+          <button onClick={() => setBulkOpen(true)} className="rounded bg-[#156A98] px-3 py-1 text-white">
+            Change prices…
+          </button>
+          <button
+            onClick={() => {
+              setSelected(new Set());
+              setAllMatching(false);
+            }}
+            className="text-gray-600 underline"
+          >
+            Clear selection
+          </button>
+        </div>
+      )}
+
+      <div className="relative overflow-x-auto rounded-xl bg-white shadow">
+        {loading && <div className="absolute inset-0 z-10 flex items-start justify-center bg-white/60 pt-16"><div className="h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-[#0F9D8F]" /></div>}
+        <table className="w-full min-w-[1200px]">
+          <thead className="border-b bg-gray-100">
+            <tr className="text-left text-xs font-medium uppercase text-gray-500">
+              <th className="px-3 py-2">
+                <input type="checkbox" checked={pageAllTicked || allMatching} onChange={(e) => tickPage(e.target.checked)} aria-label="Select page" />
+              </th>
+              <th className="px-2 py-2">Actions</th>
+              <th className="px-2 py-2">Image</th>
+              <th className="px-2 py-2">Name / Generic</th>
+              <th className="px-2 py-2">SKU</th>
+              <th className="px-2 py-2">Company</th>
+              <th className="px-2 py-2">Category</th>
+              <th className="px-2 py-2">Stock</th>
+              <th className="px-2 py-2">MRP</th>
+              <th className="px-2 py-2">Sell price</th>
+              <th className="px-2 py-2">Profit</th>
+              <th className="px-2 py-2">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
-            <AnimatePresence>
-              {pageItems.map((product, index) => (
-                <motion.tr
-                  key={product.id}
-                  custom={index}
-                  variants={rowVariants}
-                  initial="hidden"
-                  animate="visible"
-                  exit="exit"
-                  layout
-                  className="hover:bg-gray-50"
-                >
+            {items.map((product) => {
+              const a = product.analysis;
+              const isTicked = allMatching || selected.has(product.id);
+              return (
+                <tr key={product.id} className={`hover:bg-gray-50 ${isTicked ? "bg-[#0F9D8F]/5" : ""}`}>
+                  <td className="px-3 py-2">
+                    <input type="checkbox" checked={isTicked} onChange={(e) => tick(product.id, e.target.checked)} aria-label={`Select ${product.name}`} />
+                  </td>
                   <td className="px-2 py-2">
                     <ProductActionsMenu
                       onView={() => setViewProduct(product)}
-                      onEdit={() => handleEdit(product)}
+                      onEdit={() => setEditId(product.id)}
                       onDelete={() => setConfirmDelete(product)}
                       onStockHistory={() => router.push(`/dashboard/admin/products/${product.id}/stock-history`)}
                     />
                   </td>
                   <td className="px-2 py-2">
-                    <div className="relative w-12 h-12 rounded-lg overflow-hidden">
+                    <div className="relative h-12 w-12 overflow-hidden rounded-lg">
                       <Image
                         src={product.image}
+                        unoptimized={isExternalImage(product.image)}
                         alt={product.name}
+                        // a photo that fails here is re-checked by the server and listed under Images
+                        onError={() => fetch(`/api/public/product-images/${product.id}/broken`, { method: "POST" }).catch(() => {})}
                         fill
                         className="object-cover"
                       />
                     </div>
                   </td>
-                  <td className="px-2 py-2 text-sm font-medium text-gray-900">{product.name}</td>
+                  <td className="max-w-[260px] px-2 py-2">
+                    <button onClick={() => setEditId(product.id)} className="text-left text-sm font-medium text-gray-900 hover:text-[#156A98]">
+                      {product.name}
+                    </button>
+                    <div className="text-xs text-gray-500">{product.generic?.name ?? "—"}</div>
+                  </td>
                   <td className="px-2 py-2 text-sm text-gray-600">{product.sku}</td>
-                  <td className="px-2 py-2 text-sm text-gray-600">{product.brand?.name || '-'}</td>
-                  <td className="px-2 py-2 text-sm text-gray-600">৳{product.mrp}</td>
-                  <td className="px-2 py-2 text-sm text-gray-600">৳{product.costPrice}</td>
-                  <td className="px-2 py-2 text-sm text-gray-600">৳{product.sellPrice}</td>
-                  <td className="px-2 py-2 text-sm text-gray-600">{product.profitMargin}%</td>
-                  <td className="px-2 py-2 text-sm text-gray-600">{product.costMargin != null ? `${product.costMargin}%` : '-'}</td>
+                  <td className="px-2 py-2 text-sm text-gray-600">{product.brand?.name || "—"}</td>
+                  <td className="px-2 py-2 text-xs text-gray-600">{product.category.replace(/_/g, " ")}</td>
                   <td className={`px-2 py-2 text-sm font-medium ${product.stock < 0 ? "text-red-600" : "text-gray-700"}`}>{product.stock}</td>
-                  {/* Status Toggle */}
+                  <td className="px-2 py-2 text-sm text-gray-600">{product.mrp > 0 ? taka(product.mrp) : "—"}</td>
+                  <td className="px-2 py-2 text-sm">
+                    {product.sellPrice > 0 ? (
+                      <>
+                        <div className="font-medium text-gray-900">{taka(product.sellPrice)}</div>
+                        {product.offMrp != null && <div className="text-xs text-gray-500">{product.offMrp.toFixed(2)}% off MRP</div>}
+                      </>
+                    ) : (
+                      <span className="text-red-600">Not set</span>
+                    )}
+                  </td>
+                  <td className="px-2 py-2 text-sm">
+                    <div className={a.margin != null && a.margin < 0 ? "text-red-600" : "text-gray-800"}>{a.margin == null ? "—" : `${a.margin.toFixed(2)}%`}</div>
+                    {a.status !== "OK" && (
+                      <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_TONE[a.status] ?? "bg-gray-100"}`}>
+                        {PRICE_STATUS[a.status] ?? a.status}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-2 py-2">
                     <button
-                      onClick={() =>
-                        setConfirmToggle({
-                          product,
-                          field: "status",
-                          newValue: !product.status,
-                        })
-                      }
-                      className={`relative inline-flex items-center h-6 rounded-full w-11 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#156A98] ${
-                        product.status ? "bg-green-600" : "bg-gray-300"
-                      }`}
+                      onClick={() => setConfirmToggle({ product, newValue: !product.status })}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full focus:outline-none focus:ring-2 focus:ring-[#156A98] focus:ring-offset-2 ${product.status ? "bg-green-600" : "bg-gray-300"}`}
+                      aria-label="Visible to customers"
                     >
-                      <span
-                        className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow-md transition-all duration-200 ${
-                          product.status ? "left-[calc(100%-18px)]" : "left-[2px]"
-                        }`}
-                      />
+                      <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-md transition-all duration-200 ${product.status ? "left-[calc(100%-18px)]" : "left-[2px]"}`} />
                     </button>
                   </td>
-                </motion.tr>
-              ))}
-            </AnimatePresence>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
-        {filtered.length > PAGE_SIZE && (
+        {data && data.pages > 1 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm text-gray-600">
             <span>
-              Showing {(currentPage - 1) * PAGE_SIZE + 1} to {Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length} products
+              Showing {(data.page - 1) * data.pageSize + 1} to {Math.min(data.page * data.pageSize, data.total)} of {data.total} products
             </span>
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setPage(currentPage - 1)}
-                disabled={currentPage <= 1}
-                className="rounded border px-3 py-1 hover:bg-gray-50 disabled:opacity-40"
-              >
+              <button onClick={() => setPage(data.page - 1)} disabled={data.page <= 1} className="rounded border px-3 py-1 hover:bg-gray-50 disabled:opacity-40">
                 Prev
               </button>
-              <span>Page {currentPage} / {totalPages}</span>
-              <button
-                onClick={() => setPage(currentPage + 1)}
-                disabled={currentPage >= totalPages}
-                className="rounded border px-3 py-1 hover:bg-gray-50 disabled:opacity-40"
-              >
+              <span>Page {data.page} / {data.pages}</span>
+              <button onClick={() => setPage(data.page + 1)} disabled={data.page >= data.pages} className="rounded border px-3 py-1 hover:bg-gray-50 disabled:opacity-40">
                 Next
               </button>
             </div>
           </div>
         )}
-        {filtered.length === 0 && !loading && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="text-center py-12 text-gray-500"
-          >
-            No products found.
-          </motion.div>
-        )}
+        {data && data.total === 0 && <div className="py-12 text-center text-gray-500">No products found.</div>}
       </div>
 
-      {/* Modals */}
-      <CreateProductModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSuccess={fetchProducts}
-      />
-      <EditProductModal
-        isOpen={isEditModalOpen}
-        onClose={() => {
-          setIsEditModalOpen(false);
-          setSelectedProduct(null);
-        }}
-        onSuccess={fetchProducts}
-        product={selectedProduct}
-      />
-
-      {/* Delete Confirmation Modal */}
+      <CreateProductModal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} onSuccess={afterSave} />
+      <EditProductModal isOpen={!!editId} productId={editId} onClose={() => setEditId(null)} onSuccess={afterSave} />
       <ProductViewModal product={viewProduct} onClose={() => setViewProduct(null)} />
+      <BulkPriceModal
+        isOpen={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        target={bulkTarget}
+        targetLabel={bulkLabel}
+        onDone={() => {
+          setSelected(new Set());
+          setAllMatching(false);
+          void fetchProducts();
+        }}
+      />
 
       <Modal isOpen={!!confirmDelete} onClose={() => setConfirmDelete(null)}>
         <div className="p-6">
-          <h3 className="text-lg font-medium text-gray-900 mb-4">Confirm Delete</h3>
+          <h3 className="mb-4 text-lg font-medium text-gray-900">Confirm Delete</h3>
           <p className="text-sm text-gray-500">
-            Are you sure you want to delete <span className="font-semibold">{confirmDelete?.name}</span>?
-            This action cannot be undone.
+            Are you sure you want to delete <span className="font-semibold">{confirmDelete?.name}</span>? This action cannot be undone.
           </p>
           <div className="mt-6 flex justify-end gap-3">
-            <button
-              onClick={() => setConfirmDelete(null)}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
-            >
+            <button onClick={() => setConfirmDelete(null)} className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200">
               Cancel
             </button>
-            <button
-              onClick={() => confirmDelete && handleDelete(confirmDelete)}
-              className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700"
-            >
+            <button onClick={() => confirmDelete && handleDelete(confirmDelete)} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">
               Delete
             </button>
           </div>
         </div>
       </Modal>
 
-      {/* Toggle Confirmation Modal */}
       <Modal isOpen={!!confirmToggle} onClose={() => setConfirmToggle(null)}>
         <div className="p-6">
-          <h3 className="text-lg font-medium text-gray-900 mb-4">Confirm Change</h3>
+          <h3 className="mb-4 text-lg font-medium text-gray-900">Confirm Change</h3>
           <p className="text-sm text-gray-500">
-            Are you sure you want to set{" "}
-            <span className="font-semibold">{confirmToggle?.product.name}</span>'s{" "}
-            <span className="font-semibold">{confirmToggle?.field}</span> to{" "}
-            <span className="font-semibold">
-              {confirmToggle?.newValue ? "ON" : "OFF"}
-            </span>?
+            {confirmToggle?.newValue ? "Show" : "Hide"} <span className="font-semibold">{confirmToggle?.product.name}</span>{" "}
+            {confirmToggle?.newValue ? "to" : "from"} customers?
           </p>
           <div className="mt-6 flex justify-end gap-3">
-            <button
-              onClick={() => setConfirmToggle(null)}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
-            >
+            <button onClick={() => setConfirmToggle(null)} className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200">
               Cancel
             </button>
             <button
-              onClick={() =>
-                confirmToggle && handleToggle(confirmToggle.product, confirmToggle.field)
-              }
-              className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-[#156A98] to-[#0F9D8F] rounded-lg hover:opacity-90"
+              onClick={() => confirmToggle && handleToggle(confirmToggle.product, confirmToggle.newValue)}
+              className="rounded-lg bg-gradient-to-r from-[#156A98] to-[#0F9D8F] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
             >
               Confirm
             </button>
           </div>
         </div>
       </Modal>
-    </motion.div>
+    </div>
   );
 }

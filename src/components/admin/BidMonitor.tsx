@@ -8,10 +8,20 @@ import {
 } from "lucide-react";
 import { supplierTransaction } from "@/lib/supplierTransaction";
 
+type Exchange = {
+  id: string;
+  quantity: number;
+  replacedQuantity: number;
+  status: "OPEN" | "DONE" | "CREDITED";
+  note: string | null;
+  createdAt: string;
+};
 type Offer = {
   id: string;
   vendorName: string;
-  entries: { quantity: number }[];
+  /** exchangeId set = boxes sent back (negative) or their replacement */
+  entries: { quantity: number; exchangeId: string | null }[];
+  exchanges: Exchange[];
   quantity: number;
   rate: string;
   createdAt: string;
@@ -28,6 +38,8 @@ type Row = {
   requiredQuantity: number;
   remaining: number;
   currentRate: string;
+  breakEvenPrice: number | null;
+  expectedCost: number | null;
   product?: { image: string; stock: { quantity: number } | null } | null;
   offers: Offer[];
 };
@@ -38,6 +50,39 @@ type Board = {
   expiresAt: string;
   items: Row[];
   sourceOrderIds: string[];
+};
+
+// green = at or below expected cost, yellow = less profit, red = above break-even (loss)
+function rateTone(rate: number | string, row: Pick<Row, "breakEvenPrice" | "expectedCost">) {
+  const c = Math.round(Number(rate) * 100);
+  if (row.breakEvenPrice != null && c > Math.round(row.breakEvenPrice * 100)) return "text-red-600 font-semibold";
+  if (row.expectedCost != null && c > Math.round(row.expectedCost * 100)) return "text-amber-600 font-semibold";
+  return "text-green-700 font-semibold";
+}
+
+type ReportRow = {
+  productId: string;
+  name: string;
+  ordered: number;
+  kept: number;
+  short: number;
+  missing: number;
+  customerReturned: number;
+  ourFaultReturned: number;
+  receivedQty: number;
+  leftInStockQty: number;
+  averageBuyRate: number | null;
+  breakEvenPrice: number | null;
+  revenue: number;
+  paidToSuppliers: number;
+  costOfKept: number;
+  leftInStockValue: number;
+  profit: number;
+  estimated: boolean;
+};
+type Report = {
+  rows: ReportRow[];
+  totals: { revenue: number; paidToSuppliers: number; costOfKept: number; leftInStockValue: number; profit: number };
 };
 
 const money = (n: number | string | null | undefined) =>
@@ -192,6 +237,8 @@ export default function BidMonitor({ id }: { id: string }) {
         ))}
       </div>
 
+      <SessionReport id={id} />
+
       {/* Items */}
       {board.items.map((row) => {
         const stock = row.product?.stock?.quantity ?? 0;
@@ -210,13 +257,15 @@ export default function BidMonitor({ id }: { id: string }) {
                   <p className="text-xs text-gray-500">SKU: {row.snapshotSku} · Unit: {row.unit}</p>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-8">
                 <Stat label="Ordered" value={row.orderQuantity} />
                 <Stat label="Required" value={row.requiredQuantity} tone="text-[#0F9D8F]" />
                 <Stat label="Remaining" value={row.remaining} />
                 <Stat label="Stock" value={stock} tone={stock < 0 ? "text-red-600" : "text-green-700"} />
                 <Stat label="MRP" value={money(row.mrp)} />
-                <Stat label="Ceiling" value={money(row.currentRate)} />
+                <Stat label="Ceiling" value={money(row.currentRate)} tone={rateTone(row.currentRate, row)} />
+                <Stat label="Expected" value={money(row.expectedCost)} />
+                <Stat label="Break-even" value={money(row.breakEvenPrice)} />
               </div>
             </div>
 
@@ -240,10 +289,11 @@ export default function BidMonitor({ id }: { id: string }) {
                         <td className="px-4 py-3 text-sm font-medium text-gray-800">{o.vendorName}</td>
                         <td className="px-4 py-3 text-sm text-gray-600">{new Date(o.createdAt).toLocaleString()}</td>
                         <td className="px-4 py-3 text-sm text-gray-700">{o.quantity}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{money(o.rate)}</td>
+                        <td className={`px-4 py-3 text-sm ${rateTone(o.rate, row)}`}>{money(o.rate)}</td>
                         <td className="px-4 py-3 text-sm font-medium text-gray-800">{money(o.quantity * Number(o.rate))}</td>
                         <td className="px-4 py-3">
                           <Receive offer={o} unit={row.unit} refresh={refresh} />
+                          <SupplierExchanges offer={o} unit={row.unit} refresh={refresh} />
                         </td>
                       </tr>
                     ))}
@@ -260,7 +310,8 @@ export default function BidMonitor({ id }: { id: string }) {
 
 function Receive({ offer, unit, refresh }: { offer: Offer; unit: string; refresh: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
-  const received = offer.entries.reduce((sum, entry) => sum + entry.quantity, 0);
+  // Normal receipts only (exchange boxes are shown separately)
+  const received = offer.entries.filter((e) => !e.exchangeId).reduce((sum, entry) => sum + entry.quantity, 0);
   const remaining = offer.quantity - received;
 
   return (
@@ -312,6 +363,199 @@ function Receive({ offer, unit, refresh }: { offer: Offer; unit: string; refresh
             {busy ? "Saving..." : "Confirm received"}
           </button>
         </form>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Bad / wrong boxes from this supplier: send them back, then record the replacement.
+ * Stock and the supplier's bill move together (boxes x offer rate). Not replaced = stays credited.
+ */
+function SupplierExchanges({ offer, unit, refresh }: { offer: Offer; unit: string; refresh: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const held = offer.entries.reduce((s, e) => s + e.quantity, 0);
+  const run = async (label: string, path: string, fields: Record<string, string | number>) => {
+    setBusy(true);
+    const id = toast.loading(label);
+    try {
+      await supplierTransaction(path, fields);
+      toast.success("Saved", { id });
+      await refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save.", { id });
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (held <= 0 && offer.exchanges.length === 0) return null;
+  return (
+    <div className="mt-2 space-y-1.5 border-t border-dashed border-gray-200 pt-2 text-xs">
+      {offer.exchanges.map((ex) => (
+        <div key={ex.id} className="rounded-lg bg-amber-50 px-2 py-1.5 text-amber-900">
+          <div>
+            Sent back {ex.quantity} {unit}
+            {ex.note ? ` (${ex.note})` : ""} · replaced {ex.replacedQuantity}
+            {ex.status === "DONE" && <span className="ml-1 font-medium text-green-700">· done</span>}
+            {ex.status === "CREDITED" && (
+              <span className="ml-1 font-medium">· {ex.quantity - ex.replacedQuantity} credited on the bill</span>
+            )}
+          </div>
+          {ex.status === "OPEN" && (
+            <form
+              key={ex.replacedQuantity}
+              className="mt-1 flex flex-wrap items-center gap-1.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const quantity = Number(new FormData(e.currentTarget).get("quantity"));
+                void run("Saving replacement...", `/api/admin/supplier-exchanges/${ex.id}/replace`, { quantity });
+              }}
+            >
+              <input
+                name="quantity"
+                type="number"
+                min="1"
+                max={ex.quantity - ex.replacedQuantity}
+                defaultValue={ex.quantity - ex.replacedQuantity}
+                className="w-16 rounded border border-gray-300 px-1.5 py-0.5 text-black"
+                aria-label="Replacement quantity"
+              />
+              <button disabled={busy} className="rounded bg-[#0F9D8F] px-2 py-0.5 font-medium text-white disabled:opacity-50">
+                Replacement received
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  if (!confirm(`No more replacement? ${ex.quantity - ex.replacedQuantity} ${unit} will stay credited on this supplier's bill.`)) return;
+                  setBusy(true);
+                  const r = await fetch(`/api/admin/supplier-exchanges/${ex.id}/close`, { method: "POST" });
+                  setBusy(false);
+                  if (r.ok) await refresh();
+                  else toast.error("Could not close.");
+                }}
+                className="rounded border border-amber-400 px-2 py-0.5 text-amber-800"
+              >
+                No replacement (keep credit)
+              </button>
+            </form>
+          )}
+        </div>
+      ))}
+      {held > 0 &&
+        (open ? (
+          <form
+            className="flex flex-wrap items-center gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              void run("Sending back...", `/api/admin/supplier-offers/${offer.id}/exchange`, {
+                quantity: Number(f.get("quantity")),
+                note: String(f.get("note") || ""),
+              }).then(() => setOpen(false));
+            }}
+          >
+            <input
+              name="quantity"
+              type="number"
+              min="1"
+              max={held}
+              defaultValue={1}
+              className="w-16 rounded border border-gray-300 px-1.5 py-0.5 text-black"
+              aria-label="Boxes to send back"
+            />
+            <input name="note" placeholder="Why? (damaged, wrong item...)" className="w-44 rounded border border-gray-300 px-1.5 py-0.5 text-black" />
+            <button disabled={busy} className="rounded bg-amber-600 px-2 py-0.5 font-medium text-white disabled:opacity-50">
+              Send back
+            </button>
+            <button type="button" onClick={() => setOpen(false)} className="text-gray-500">
+              Cancel
+            </button>
+          </form>
+        ) : (
+          <button onClick={() => setOpen(true)} className="text-amber-700 underline">
+            Bad / wrong boxes? Send back for exchange
+          </button>
+        ))}
+    </div>
+  );
+}
+
+/** Session result: what customers kept and paid vs what we paid suppliers (from the server). */
+function SessionReport({ id }: { id: string }) {
+  const [report, setReport] = useState<Report | null>(null);
+  const [open, setOpen] = useState(false);
+  const load = useCallback(async () => {
+    const r = await fetch(`/api/admin/procurement-boards/${id}/report`, { cache: "no-store" });
+    if (r.ok) setReport(await r.json());
+  }, [id]);
+  useEffect(() => {
+    if (open) void load();
+  }, [open, load]);
+
+  return (
+    <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
+      <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between px-6 py-4 text-left">
+        <span className="font-semibold text-gray-800">Session profit / loss</span>
+        <span className="text-sm text-[#0F9D8F]">{open ? "Hide" : "Show"}</span>
+      </button>
+      {open && !report && <p className="px-6 pb-4 text-sm text-gray-500">Loading…</p>}
+      {open && report && (
+        <div className="space-y-4 px-6 pb-6">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            <Stat label="Customers pay" value={money(report.totals.revenue)} />
+            <Stat label="Paid to suppliers" value={money(report.totals.paidToSuppliers)} />
+            <Stat label="Cost of boxes sold" value={money(report.totals.costOfKept)} />
+            <Stat label="Left in stock (value)" value={money(report.totals.leftInStockValue)} />
+            <Stat
+              label="Profit"
+              value={money(report.totals.profit)}
+              tone={report.totals.profit < 0 ? "text-red-600" : "text-green-700"}
+            />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[980px] text-sm">
+              <thead>
+                <tr className="border-b bg-gray-50 text-left text-xs uppercase text-gray-600">
+                  {["Product", "Ordered", "Kept", "Not found", "Missing", "Returned", "Received", "Avg buy", "Break-even", "Customers pay", "Cost", "Profit"].map((h) => (
+                    <th key={h} className="px-3 py-2">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y text-gray-700">
+                {report.rows.map((r) => (
+                  <tr key={r.productId}>
+                    <td className="px-3 py-2 font-medium text-gray-800">{r.name}</td>
+                    <td className="px-3 py-2">{r.ordered}</td>
+                    <td className="px-3 py-2">{r.kept}</td>
+                    <td className="px-3 py-2">{r.short || ""}</td>
+                    <td className="px-3 py-2">{r.missing || ""}</td>
+                    <td className="px-3 py-2" title={`customer ${r.customerReturned} · our mistake ${r.ourFaultReturned}`}>
+                      {r.customerReturned + r.ourFaultReturned || ""}
+                    </td>
+                    <td className="px-3 py-2">
+                      {r.receivedQty}
+                      {r.leftInStockQty > 0 && <span className="text-xs text-gray-500"> ({r.leftInStockQty} to stock)</span>}
+                    </td>
+                    <td className="px-3 py-2">{money(r.averageBuyRate)}</td>
+                    <td className="px-3 py-2">{money(r.breakEvenPrice)}</td>
+                    <td className="px-3 py-2">{money(r.revenue)}</td>
+                    <td className="px-3 py-2">
+                      {money(r.costOfKept)}
+                      {r.estimated && <span className="text-xs text-amber-600" title="Some boxes came from earlier stock: valued at expected cost"> est.</span>}
+                    </td>
+                    <td className={`px-3 py-2 font-semibold ${r.profit < 0 ? "text-red-600" : "text-green-700"}`}>{money(r.profit)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-gray-500">
+            Every received box gets the same average rate. Cost of boxes sold + left in stock = paid to suppliers, to the paisa.
+            "est." = some boxes came from earlier stock and are valued at the expected cost.
+          </p>
+        </div>
       )}
     </div>
   );

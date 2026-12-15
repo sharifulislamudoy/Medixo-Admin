@@ -3,6 +3,7 @@
 import { Fragment } from "react";
 import { Dialog, Transition } from "@headlessui/react";
 import Image from "next/image";
+import { isExternalImage } from "@/lib/image-src";
 import { X } from "lucide-react";
 
 interface ImageModalProps {
@@ -53,7 +54,7 @@ export default function ImageModal({ isOpen, onClose, imageUrl, alt = "Product i
                 </button>
                 <div className="relative w-full h-[80vh]">
                   <Image
-                    src={imageUrl}
+                    src={imageUrl} unoptimized={isExternalImage(imageUrl)}
                     alt={alt}
                     fill
                     className="object-contain"
