@@ -31,6 +31,7 @@ interface Order {
   items: OrderItem[];
   totalAmount: number;
   paymentStatus?: string;
+  status?: string;
 }
 
 interface ProductSearchResult {
@@ -49,6 +50,10 @@ interface Invoice {
   billed: number;
   offerBase: number;
   offerApplies: boolean;
+  /** the order's own offer minimum */
+  offerMin: number;
+  offerDiscount: number;
+  bonusDiscount: number;
   discount: number;
   total: number;
 }
@@ -190,8 +195,8 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to update');
-      if (data.refund > 0) toast.success(`Order updated. Customer already paid: give back ${taka(data.refund)}`, { duration: 8000 });
-      else if (data.refund < 0) toast.success(`Order updated. Collect ${taka(-data.refund)} more`, { duration: 8000 });
+      if (data.refund > 0) toast.success(`Order updated. The shop has now paid ${taka(data.refund)} more than everything delivered: give it back, or keep it as advance.`, { duration: 9000 });
+      else if (data.customerDue > 0) toast.success(`Order updated. The shop now owes ${taka(data.customerDue)} in total.`, { duration: 6000 });
       else toast.success('Order updated');
       onSuccess();
     } catch (error) {
@@ -327,10 +332,11 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
               <Row label="Ordered" value={taka(inv.gross)} />
               {inv.ourSide > 0 && <Row label="Not found / missing / our-mistake returns" value={`−${taka(inv.ourSide)}`} />}
               {inv.customerReturns > 0 && <Row label="Customer returns" value={`−${taka(inv.customerReturns)}`} />}
-              {inv.discount > 0 && <Row label="Offer (1%)" value={`−${taka(inv.discount)}`} />}
+              {inv.offerDiscount > 0 && <Row label="Offer" value={`−${taka(inv.offerDiscount)}`} />}
+              {inv.bonusDiscount > 0 && <Row label="Monthly offer" value={`−${taka(inv.bonusDiscount)}`} />}
               {preview!.before.offerApplies && !inv.offerApplies && (
                 <p className="text-xs text-amber-700">
-                  Customer returns bring the order to ৳4,000 or less (ordered − customer returns = {taka(inv.offerBase)}), so the offer is removed.
+                  Customer returns bring the order to {taka(inv.offerMin)} or less (ordered − customer returns = {taka(inv.offerBase)}), so the offer is removed.
                 </p>
               )}
               <div className="flex justify-between font-bold text-lg pt-1">
@@ -340,10 +346,7 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
               {Math.abs(inv.total - preview!.before.total) > 0.004 && (
                 <p className="text-xs text-gray-500">
                   Was {taka(preview!.before.total)}
-                  {order.paymentStatus === 'PAID' &&
-                    (inv.total < preview!.before.total
-                      ? ` · already paid: give back ${taka(preview!.before.total - inv.total)}`
-                      : ` · already paid: collect ${taka(inv.total - preview!.before.total)} more`)}
+                  {order.status === 'DELIVERED' && ' · the shop\'s due changes by the difference automatically'}
                 </p>
               )}
             </>

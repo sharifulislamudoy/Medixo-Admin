@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 interface Order {
   id: string;
   status: string;
-  paymentStatus: 'DUE' | 'PAID';
+  paymentStatus: string;
 }
 
 interface Props {
@@ -19,11 +19,9 @@ interface Props {
 }
 
 const orderStatuses = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
-const paymentStatuses = ['DUE', 'PAID'];
 
 export default function StatusModal({ isOpen, onClose, order, onSuccess }: Props) {
   const [status, setStatus] = useState(order?.status || 'PENDING');
-  const [paymentStatus, setPaymentStatus] = useState(order?.paymentStatus || 'DUE');
   const [loading, setLoading] = useState(false);
 
   if (!order) return null;
@@ -35,7 +33,7 @@ export default function StatusModal({ isOpen, onClose, order, onSuccess }: Props
       const res = await fetch(`/api/admin/orders/${order.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, paymentStatus }),
+        body: JSON.stringify({ status }),
       });
       if (!res.ok) throw new Error('Failed to update');
       toast.success('Order status updated');
@@ -69,18 +67,10 @@ export default function StatusModal({ isOpen, onClose, order, onSuccess }: Props
               ))}
             </select>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Payment Status</label>
-            <select
-              value={paymentStatus}
-              onChange={(e) => setPaymentStatus(e.target.value as 'DUE' | 'PAID')}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
-            >
-              {paymentStatuses.map((ps) => (
-                <option key={ps} value={ps}>{ps}</option>
-              ))}
-            </select>
-          </div>
+          <p className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600">
+            Payment: <b>{order.paymentStatus.replace('_', ' ').toLowerCase()}</b>. Paid / due follows the money received: record bank payments in{' '}
+            <a href="/dashboard/admin/customers" className="text-[#156A98] underline">Customers</a>.
+          </p>
           <div className="flex gap-3 pt-4">
             <button
               type="button"

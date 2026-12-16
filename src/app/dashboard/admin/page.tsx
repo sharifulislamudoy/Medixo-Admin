@@ -5,6 +5,7 @@ import ResetStoreButton from "@/components/admin/ResetStoreButton";
 import SetCutoffTimeButton from "@/components/admin/SetCutoffTimeButton";
 import DispatchButton from "@/components/admin/DispatchButton";
 import ImageProblemsCard from "@/components/admin/ImageProblemsCard";
+import CustomerAlertsCard from "@/components/admin/CustomerAlertsCard";
 import SetCutoffordertimebutton from "@/components/admin/orders/SetCutoffordertimebutton";
 
 export default async function AdminDashboardHome() {
@@ -49,6 +50,7 @@ export default async function AdminDashboardHome() {
         </div>
       </div>
 
+      <CustomerAlertsCard />
       <ImageProblemsCard />
 
       {/* Stats Cards */}

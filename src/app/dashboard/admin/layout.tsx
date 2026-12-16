@@ -18,6 +18,8 @@ export default function AdminLayout({
     { name: "Advertisement", href: "/dashboard/admin/advertisements" },
     { name: "Marquee", href: "/dashboard/admin/marquee" },
     { name: "Users", href: "/dashboard/admin/users" },
+    { name: "Customers", href: "/dashboard/admin/customers" },
+    { name: "Dues", href: "/dashboard/admin/dues" },
     { name: "Products", href: "/dashboard/admin/products" },
     { name: "Pricing", href: "/dashboard/admin/pricing" },
     { name: "Images", href: "/dashboard/admin/images" },
@@ -31,6 +33,7 @@ export default function AdminLayout({
     { name: "Home Sections", href: "/dashboard/admin/home-sections" },
     { name: "Customer Reviews", href: "/dashboard/admin/reviews" },
     { name: "Activities", href: "/dashboard/admin/user-activities" },
+    { name: "Settings", href: "/dashboard/admin/settings" },
   ];
 
   return (
