@@ -5,6 +5,16 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Trash2, X } from "lucide-react";
 import ReceivePayment from "@/components/admin/ReceivePayment";
+import OfferForm from "@/components/admin/OfferForm";
+import { TierBadge } from "@/lib/tiers";
+
+type TierInfo = {
+  tier: string;
+  lastMonth: { month: string; tier: string };
+  thisMonth: { month: string; tier: string; total: number; target: number; orderDays: number; fullDays: number; requiredDays: number; missedDays: number };
+  next: { tier: string; needs: string[] } | null;
+};
+type ShopOffer = { id: string; kind: "ORDER" | "PRODUCT"; percent: number; status: string; startsAt: string; endsAt: string; products: { name: string }[]; oneTime: boolean };
 
 type Detail = {
   user: { id: string; name: string; shopName: string | null; phone: string; email: string; address: string; createdAt: string };
@@ -27,6 +37,19 @@ const mName = (k: string) => new Date(k + "-01T00:00:00").toLocaleDateString("en
 export default function CustomerDetail({ id, onClose, onChanged }: { id: string | null; onClose: () => void; onChanged: () => void }) {
   const [d, setD] = useState<Detail | null>(null);
   const [month, setMonth] = useState<string | null>(null);
+  const [tier, setTier] = useState<TierInfo | null>(null);
+  const [offers, setOffers] = useState<ShopOffer[]>([]);
+  const [giving, setGiving] = useState(false);
+
+  const loadExtra = async () => {
+    if (!id) return;
+    const [t, o] = await Promise.all([
+      fetch(`/api/admin/customers/${id}/tier`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
+      fetch(`/api/admin/offers?userId=${id}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
+    ]);
+    setTier(t);
+    setOffers((o as ShopOffer[]).filter((x) => x.status === "ACTIVE" || x.status === "UPCOMING"));
+  };
 
   const load = async (m = month) => {
     if (!id) return;
@@ -37,7 +60,13 @@ export default function CustomerDetail({ id, onClose, onChanged }: { id: string 
   useEffect(() => {
     setD(null);
     setMonth(null);
-    if (id) void load(null);
+    setTier(null);
+    setOffers([]);
+    setGiving(false);
+    if (id) {
+      void load(null);
+      void loadExtra();
+    }
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (id && month) void load(month);
@@ -85,6 +114,53 @@ export default function CustomerDetail({ id, onClose, onChanged }: { id: string 
               <Stat label="Points" value={String(s.points)} />
               <Stat label={`Rank ${mName(s.month.month)}`} value={s.month.rank ? `#${s.month.rank} of ${s.month.shops}` : "—"} />
             </div>
+
+            <section className="rounded-xl bg-white p-4 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="mb-1 font-semibold text-gray-800">Tier</h3>
+                  {tier ? (
+                    <div className="space-y-1 text-sm text-gray-600">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <TierBadge tier={tier.tier} />
+                        <span>
+                          {mName(tier.lastMonth.month)}: {tier.lastMonth.tier.toLowerCase()} · this month so far: <b className="text-gray-800">{tier.thisMonth.tier.toLowerCase()}</b>
+                        </span>
+                      </div>
+                      <div>
+                        This month {tk(tier.thisMonth.total)} of {tk(tier.thisMonth.target)} · ordered {tier.thisMonth.fullDays} of {tier.thisMonth.requiredDays} delivery day(s)
+                      </div>
+                      {tier.next && (
+                        <div className="text-xs text-gray-500">
+                          To reach {tier.next.tier.toLowerCase()}: {tier.next.needs.join("; ")}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="h-10 w-64 animate-pulse rounded bg-gray-100" />
+                  )}
+                </div>
+                <button onClick={() => setGiving(!giving)} className="rounded-lg border border-[#0F9D8F] px-3 py-1.5 text-sm font-medium text-[#0F9D8F] hover:bg-[#0F9D8F]/10">
+                  {giving ? "Close" : "Give an offer"}
+                </button>
+              </div>
+              {offers.length > 0 && (
+                <ul className="mt-3 space-y-1 text-sm">
+                  {offers.map((o) => (
+                    <li key={o.id} className="rounded-lg bg-green-50 px-3 py-1.5 text-green-800">
+                      <b>{o.percent}%</b> {o.kind === "ORDER" ? `order discount${o.oneTime ? " (one order)" : ""}` : `extra on ${o.products.map((p) => p.name).join(", ")}`} ·{" "}
+                      {o.status === "UPCOMING" ? "starts" : "until"}{" "}
+                      {new Date(o.status === "UPCOMING" ? o.startsAt : new Date(o.endsAt).getTime() - 1).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Dhaka" })}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {giving && d && (
+                <div className="mt-4 border-t pt-4">
+                  <OfferForm shop={{ id: d.user.id, name: d.user.name, shopName: d.user.shopName, phone: d.user.phone }} onDone={() => (setGiving(false), void loadExtra())} />
+                </div>
+              )}
+            </section>
 
             <section className="rounded-xl bg-white p-4 shadow-sm">
               <h3 className="mb-3 font-semibold text-gray-800">Receive money</h3>

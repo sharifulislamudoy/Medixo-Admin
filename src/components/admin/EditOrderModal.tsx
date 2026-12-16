@@ -23,6 +23,8 @@ interface OrderItem {
   missingQuantity?: number;
   returnedQuantity?: number;
   faultReturnQuantity?: number;
+  /** personal product offer on this line */
+  extraDiscountPercent?: number;
 }
 
 interface Order {
@@ -54,6 +56,7 @@ interface Invoice {
   offerMin: number;
   offerDiscount: number;
   bonusDiscount: number;
+  extraDiscount: number;
   discount: number;
   total: number;
 }
@@ -273,7 +276,14 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
                     <Image src={item.product.image} unoptimized={isExternalImage(item.product.image)} alt={item.product.name} fill className="object-contain rounded" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-800 truncate">{item.product.name}</p>
+                    <p className="font-medium text-gray-800 truncate">
+                      {item.product.name}
+                      {(item.extraDiscountPercent ?? 0) > 0 && (
+                        <span className="ml-1.5 rounded bg-green-100 px-1.5 text-[11px] font-semibold text-green-700" title="personal product offer">
+                          +{item.extraDiscountPercent}% off
+                        </span>
+                      )}
+                    </p>
                     <p className="text-xs text-gray-500">
                       {taka(item.price)} each{item.id ? ' (price locked from the order)' : ' (new line: today’s price)'}
                     </p>
@@ -334,6 +344,7 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
               {inv.customerReturns > 0 && <Row label="Customer returns" value={`−${taka(inv.customerReturns)}`} />}
               {inv.offerDiscount > 0 && <Row label="Offer" value={`−${taka(inv.offerDiscount)}`} />}
               {inv.bonusDiscount > 0 && <Row label="Monthly offer" value={`−${taka(inv.bonusDiscount)}`} />}
+              {inv.extraDiscount > 0 && <Row label="Personal product offer" value={`−${taka(inv.extraDiscount)}`} />}
               {preview!.before.offerApplies && !inv.offerApplies && (
                 <p className="text-xs text-amber-700">
                   Customer returns bring the order to {taka(inv.offerMin)} or less (ordered − customer returns = {taka(inv.offerBase)}), so the offer is removed.

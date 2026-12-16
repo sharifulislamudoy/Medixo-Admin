@@ -1,9 +1,9 @@
 "use client";
-// Admin > Settings: order offer, monthly offer, when a customer counts as inactive.
+// Admin > Settings: order offer, monthly offer, when a customer counts as inactive, tiers, reorder reminders.
 // A change applies to orders processed from now on; orders already processed keep their terms.
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { BadgePercent, CalendarClock, Gift } from "lucide-react";
+import { BadgePercent, CalendarClock, Crown, Gift, RotateCcw } from "lucide-react";
 
 type S = {
   orderOfferMin: number;
@@ -12,6 +12,11 @@ type S = {
   monthlyOfferMin: number;
   monthlyOfferPercent: number;
   inactiveAfterDays: number;
+  reorderReminders: boolean;
+  tierTarget: number;
+  tierDailyMin: number;
+  tierGoldNearPercent: number;
+  tierSilverMinDays: number;
 };
 
 const box = "w-32 rounded-lg border border-gray-300 px-3 py-2 text-black outline-none focus:border-[#0F9D8F] focus:ring-2 focus:ring-[#0F9D8F]/30";
@@ -21,6 +26,7 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState<S | null>(null);
   const [f, setF] = useState<Record<keyof S, string | boolean> | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     fetch("/api/admin/settings", { cache: "no-store" })
@@ -46,6 +52,15 @@ export default function SettingsPage() {
     if (!r.ok) return toast.error(d.message || "Could not save");
     setSaved(d);
     toast.success("Saved. Applies to orders processed from now on.");
+  };
+
+  const sendNow = async () => {
+    setSending(true);
+    const r = await fetch("/api/admin/reorder-reminders/run", { method: "POST" });
+    const d = await r.json().catch(() => ({}));
+    setSending(false);
+    if (!r.ok) return toast.error(d.message || "Could not send");
+    toast.success(d.reminded ? `Reminder sent to ${d.reminded} shop(s)` : "No shop needs a reminder right now");
   };
 
   // worked example: an order of min + 1000, customer returns 1500
@@ -117,6 +132,57 @@ export default function SettingsPage() {
         <p className="text-sm text-gray-600">
           Regular = 3 or more orders in the 90 days before their last order. &quot;Slowing down&quot; = last 30 days under half of their usual month. Both are listed in Customers and on the dashboard.
         </p>
+      </section>
+
+      <section className="space-y-4 rounded-xl bg-white p-6 shadow">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800">
+          <Crown size={20} className="text-[#0F9D8F]" /> Customer tiers
+        </h2>
+        <div className="flex flex-wrap gap-6">
+          <label className="text-sm text-gray-700">
+            Monthly target
+            <div className="mt-1 flex items-center gap-1">৳<input className={box} type="number" min="1" step="1000" value={String(f.tierTarget)} onChange={set("tierTarget")} /></div>
+          </label>
+          <label className="text-sm text-gray-700">
+            A delivery day counts from
+            <div className="mt-1 flex items-center gap-1">৳<input className={box} type="number" min="0" step="50" value={String(f.tierDailyMin)} onChange={set("tierDailyMin")} /> that day</div>
+          </label>
+          <label className="text-sm text-gray-700">
+            Gold: at least
+            <div className="mt-1 flex items-center gap-1"><input className={box} type="number" min="1" max="100" step="1" value={String(f.tierGoldNearPercent)} onChange={set("tierGoldNearPercent")} /> % of the target</div>
+          </label>
+          <label className="text-sm text-gray-700">
+            Silver: ordered on at least
+            <div className="mt-1 flex items-center gap-1"><input className={box} type="number" min="1" max="31" step="1" value={String(f.tierSilverMinDays)} onChange={set("tierSilverMinDays")} /> days a month</div>
+          </label>
+        </div>
+        <ul className="list-disc space-y-0.5 pl-5 text-sm text-gray-600">
+          <li>💎 <b>Diamond</b>: ordered {tk(n("tierDailyMin"))}+ on every delivery day and reached {tk(n("tierTarget"))}.</li>
+          <li>🏆 <b>Platinum</b>: reached {tk(n("tierTarget"))}, missed some days.</li>
+          <li>🥇 <b>Gold</b>: {tk((n("tierTarget") * n("tierGoldNearPercent")) / 100)}+ (close to the target), or ordered every delivery day without the target.</li>
+          <li>🥈 <b>Silver</b>: ordered on {n("tierSilverMinDays")}+ days in the month (about once a week).</li>
+          <li>🥉 <b>Bronze</b>: ordered, but less often.</li>
+        </ul>
+        <p className="text-sm text-gray-600">
+          Counted per calendar month. A shop has the tier of the last finished month; this month shows as &quot;so far&quot;. Delivery days = days any shop ordered (holidays never count against anybody). Shops see their tier in the app.
+        </p>
+      </section>
+
+      <section className="space-y-4 rounded-xl bg-white p-6 shadow">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800">
+          <RotateCcw size={20} className="text-[#0F9D8F]" /> Smart reorder
+        </h2>
+        <label className="flex items-center gap-2 text-sm text-gray-700">
+          <input type="checkbox" className="h-4 w-4 accent-[#0F9D8F]" checked={f.reorderReminders === true} onChange={set("reorderReminders")} />
+          Remind shops when items they buy regularly are due again
+        </label>
+        <p className="text-sm text-gray-600">
+          Every day after 10 am, a shop gets a &quot;Time to reorder&quot; message in its bell when an item it usually buys is due (worked out from its own order gaps).
+          At most once every 3 days, and not if it ordered in the last 24 hours. Shops always see their list on the &quot;Buy again&quot; page.
+        </p>
+        <button onClick={sendNow} disabled={sending} className="rounded-lg border border-[#0F9D8F] px-4 py-2 text-sm font-medium text-[#0F9D8F] hover:bg-[#0F9D8F]/10 disabled:opacity-50">
+          {sending ? "Sending…" : "Send reminders now"}
+        </button>
       </section>
 
       <div className="sticky bottom-4 flex justify-end">
