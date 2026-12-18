@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   type LucideIcon,
+  BarChart3,
 } from "lucide-react";
 import ImageHealthAutoCheck from "@/components/admin/ImageHealthAutoCheck";
 
@@ -77,6 +78,11 @@ const NAV: Entry[] = [
       { name: "Advertisement", href: "/dashboard/admin/advertisements" },
       { name: "Marquee", href: "/dashboard/admin/marquee" },
     ],
+  },
+  {
+    name: "Reports",
+    icon: BarChart3,
+    items: [{ name: "Session analytics", href: "/dashboard/admin/reports/sessions" }],
   },
   { name: "Settings", icon: Settings, href: "/dashboard/admin/settings" },
 ];

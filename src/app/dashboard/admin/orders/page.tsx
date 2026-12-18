@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/session-client';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MoreVertical, Eye, Edit, Tag, Trash2, Info, ChevronDown } from 'lucide-react';
+import { MoreVertical, Eye, Edit, Tag, Trash2, Info, ChevronDown, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ViewOrderModal from '@/components/admin/ViewOrderModal';
 import EditOrderModal from '@/components/admin/EditOrderModal';
@@ -250,6 +250,22 @@ const handleCreateProcurement = () => {
   setBulkActionOpen(false);
 };
 
+// Bulk actions → Print invoice: A5 invoices of the ticked orders, in the order shown in the list, in a new tab
+const handlePrintInvoices = () => {
+  if (selectedOrders.size === 0) {
+    toast.error('Please select at least one order');
+    return;
+  }
+  if (selectedOrders.size > 300) {
+    toast.error('Print at most 300 invoices at a time');
+    return;
+  }
+  const ids = filtered.filter((o) => selectedOrders.has(o.id)).map((o) => o.id);
+  for (const id of selectedOrders) if (!ids.includes(id)) ids.push(id);
+  window.open(`/print/invoices?ids=${ids.join(',')}`, '_blank');
+  setBulkActionOpen(false);
+};
+
   const rowVariants = {
     hidden: { opacity: 0, y: 20 },
     visible: (i: number) => ({
@@ -384,6 +400,12 @@ const handleCreateProcurement = () => {
                     className="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                   >
                     {creatingProcurement ? 'Creating...' : 'Create Procurement'}
+                  </button>
+                  <button
+                    onClick={handlePrintInvoices}
+                    className="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 border-t border-gray-100"
+                  >
+                    <Printer size={16} /> Print invoice
                   </button>
                 </motion.div>
               )}
