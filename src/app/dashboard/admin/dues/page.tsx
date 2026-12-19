@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CalendarClock, ChevronRight, Phone, Search, Wallet, X } from "lucide-react";
 import ReceivePayment, { tk } from "@/components/admin/ReceivePayment";
+import MoneyStatement from "@/components/admin/MoneyStatement";
 import CustomerDetail from "@/components/admin/CustomerDetail";
 
 type Shop = { id: string; shopName: string | null; name: string; phone: string; route: string | null; rider: string | null; due: number; unpaidOrders: number; oldestDue: string | null };
@@ -95,7 +96,7 @@ export default function DuesPage() {
       <div>
         <h1 className="text-3xl font-bold text-gray-800">Dues</h1>
         <p className="text-sm text-gray-500">
-          Delivery men take money only for the order they deliver. Every other due is received here: by bank, cash at the office, or cash a delivery man brings.
+          A delivery man can take the order and the shop's old due at the door. Any other due is received here: by bank, cash at the office, or cash a delivery man brings. Every taka is in the shop's statement.
         </p>
       </div>
 
@@ -343,22 +344,10 @@ export default function DuesPage() {
                   </p>
                 </section>
 
-                {shop.payments.length > 0 && (
-                  <section className="rounded-xl bg-white p-4 shadow-sm">
-                    <h3 className="mb-2 font-semibold text-gray-800">Last payments</h3>
-                    <ul className="divide-y text-sm">
-                      {shop.payments.map((p) => (
-                        <li key={p.id} className="flex justify-between gap-2 py-1.5">
-                          <span className="text-gray-600">
-                            {day(p.createdAt)} · {p.method === "BANK" ? "bank" : p.method === "OPENING" ? "before tracking" : p.recordedById ? (p.note?.startsWith("Brought by") ? p.note.split(" · ")[0].toLowerCase() : "cash at office") : "cash at door"}
-                            {p.order ? ` · #${p.order.invoiceNo}` : ""}
-                          </span>
-                          <span className="font-medium text-gray-900">{tk(p.amount)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
+                <section className="rounded-xl bg-white p-4 shadow-sm">
+                  <h3 className="mb-2 font-semibold text-gray-800">Statement (every invoice and payment)</h3>
+                  <MoneyStatement url={`/api/admin/dues/${shop.user.id}/ledger`} reload={shop.account.due} />
+                </section>
               </div>
             )}
           </div>

@@ -7,12 +7,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import JsBarcode from "jsbarcode";
 import QRCode from "qrcode";
 
-type Line = { name: string; generic: string | null; mrp: number; qty: number; value: number; discount: number; net: number };
+type Line = { name: string; mrp: number; qty: number; value: number; discount: number; net: number };
 type Invoice = {
   id: string;
   invoiceNo: string;
   orderDate: string;
+  orderedAt: string;
+  dispatchedAt: string | null;
   status: string;
+  paymentStatus: "DUE" | "PARTIAL_PAID" | "PAID";
   customer: { id: string; shop: string | null; name: string; phone: string; address: string; area: string | null; route: string | null };
   deliveryMan: { name: string; phone: string } | null;
   lines: Line[];
@@ -26,15 +29,19 @@ type Invoice = {
     bonusPercent: number;
     bonusDiscount: number;
     special: number;
+    round: number;
     payable: number;
   };
   previousDue: number;
 };
-type Data = { company: { name: string; address: string; phone: string; email: string }; customerSiteUrl: string; printedAt: string; invoices: Invoice[] };
+type Data = { company: { name: string; address: string; phone: string; email: string; website: string }; customerSiteUrl: string; printedAt: string; invoices: Invoice[] };
 
 const money = (n: number) => n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const date = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
-const time = (d: string) => new Date(d).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka" });
+const D = { timeZone: "Asia/Dhaka" } as const;
+const date = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", ...D });
+const dateTime = (d: string) =>
+  `${date(d)}, ${new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true, ...D })}`;
+const PAY: Record<Invoice["paymentStatus"], string> = { DUE: "UNPAID", PARTIAL_PAID: "PARTLY PAID", PAID: "PAID" };
 const SIZE_KEY = "medixo-invoice-size";
 const SIZES = [80, 90, 100, 110, 120, 135, 150];
 
@@ -42,14 +49,18 @@ function Codes({ link }: { link: string }) {
   const bar = useRef<SVGSVGElement>(null);
   const [qr, setQr] = useState("");
   useEffect(() => {
-    if (bar.current) JsBarcode(bar.current, link, { format: "CODE128", displayValue: false, margin: 0, height: 40, width: 1 });
-    // the bars stretch to the box; height and width follow the font size (em)
+    if (bar.current) JsBarcode(bar.current, link, { format: "CODE128", displayValue: false, margin: 0, height: 30, width: 1, lineColor: "#000" });
     bar.current?.setAttribute("preserveAspectRatio", "none");
-    QRCode.toString(link, { type: "svg", margin: 0, errorCorrectionLevel: "M" }).then(setQr).catch(() => setQr(""));
+    QRCode.toString(link, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } })
+      .then(setQr)
+      .catch(() => setQr(""));
   }, [link]);
   return (
     <div className="codes">
-      <svg ref={bar} className="bar" role="img" aria-label={link} />
+      <div className="codecol">
+        <svg ref={bar} className="bar" role="img" aria-label={link} />
+        <div className="scan">Scan to see this order</div>
+      </div>
       {qr && <span className="qr" dangerouslySetInnerHTML={{ __html: qr }} />}
     </div>
   );
@@ -60,32 +71,54 @@ function InvoiceSheet({ inv, data }: { inv: Invoice; data: Data }) {
   const t = inv.totals;
   const specialPct = t.offerPercent + t.bonusPercent;
   const due = inv.previousDue;
+  const c = data.company;
   return (
     <article className="sheet">
       <header className="top">
         <div className="brand">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/Logo.png" alt="" className="logo" />
-          <div>
-            <div className="company">{data.company.name}</div>
-            {data.company.address && <div className="muted">{data.company.address}</div>}
-            {(data.company.phone || data.company.email) && <div className="muted">{[data.company.phone, data.company.email].filter(Boolean).join(" · ")}</div>}
+          <div className="brandrow">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/Logo.png" alt="" className="logo" />
+            <div className="company">{c.name}</div>
+          </div>
+          <div className="contact">
+            {c.address && <div>{c.address}</div>}
+            {(c.phone || c.email) && <div>{[c.phone && `Phone: ${c.phone}`, c.email].filter(Boolean).join("  ·  ")}</div>}
+            {c.website && <div>{c.website.replace(/^https?:\/\//, "")}</div>}
           </div>
         </div>
         <div className="invmeta">
           <div className="title">INVOICE</div>
-          <div>
-            No: <b>{inv.invoiceNo}</b>
-          </div>
-          <div>Date: {date(inv.orderDate)}</div>
+          <table className="meta">
+            <tbody>
+              <tr>
+                <th>Invoice no</th>
+                <td>
+                  <b>{inv.invoiceNo}</b>
+                </td>
+              </tr>
+              <tr>
+                <th>Order date</th>
+                <td>{dateTime(inv.orderedAt)}</td>
+              </tr>
+              <tr>
+                <th>Delivery date</th>
+                <td>{inv.dispatchedAt ? date(inv.dispatchedAt) : "—"}</td>
+              </tr>
+              <tr>
+                <th>Payment</th>
+                <td>
+                  <span className="pay">{PAY[inv.paymentStatus] ?? inv.paymentStatus}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
           {(inv.status === "CANCELLED" || inv.status === "RETURNED") && <div className="void">{inv.status}</div>}
         </div>
       </header>
 
-      <Codes link={link} />
-
-      <section className="boxes">
-        <div className="box">
+      <section className="row2">
+        <div className="box deliv">
           <div className="boxhead">Delivery details</div>
           <table className="kv">
             <tbody>
@@ -99,11 +132,9 @@ function InvoiceSheet({ inv, data }: { inv: Invoice; data: Data }) {
               )}
               <tr>
                 <th>Customer</th>
-                <td>{inv.customer.name}</td>
-              </tr>
-              <tr>
-                <th>Phone</th>
-                <td>{inv.customer.phone}</td>
+                <td>
+                  {inv.customer.name} · {inv.customer.phone}
+                </td>
               </tr>
               <tr>
                 <th>Address</th>
@@ -117,7 +148,7 @@ function InvoiceSheet({ inv, data }: { inv: Invoice; data: Data }) {
               )}
               {inv.deliveryMan && (
                 <tr>
-                  <th>Delivery</th>
+                  <th>Delivery man</th>
                   <td>
                     {inv.deliveryMan.name} · {inv.deliveryMan.phone}
                   </td>
@@ -126,35 +157,7 @@ function InvoiceSheet({ inv, data }: { inv: Invoice; data: Data }) {
             </tbody>
           </table>
         </div>
-        <div className="box">
-          <div className="boxhead">Amount</div>
-          <table className="kv sum">
-            <tbody>
-              <tr>
-                <th>Total value (MRP)</th>
-                <td>{money(t.value)}</td>
-              </tr>
-              <tr>
-                <th>Discount</th>
-                <td>− {money(t.discount)}</td>
-              </tr>
-              <tr className="line">
-                <th>Total</th>
-                <td>{money(t.subTotal)}</td>
-              </tr>
-              {t.special > 0 && (
-                <tr>
-                  <th>Special discount{specialPct > 0 ? ` (${specialPct}%)` : ""}</th>
-                  <td>− {money(t.special)}</td>
-                </tr>
-              )}
-              <tr className="pay">
-                <th>Net payable</th>
-                <td>৳ {money(t.payable)}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <Codes link={link} />
       </section>
 
       <table className="items">
@@ -173,10 +176,7 @@ function InvoiceSheet({ inv, data }: { inv: Invoice; data: Data }) {
           {inv.lines.map((l, i) => (
             <tr key={i}>
               <td className="c">{i + 1}</td>
-              <td className="l">
-                {l.name}
-                {l.generic && <span className="gen"> · {l.generic}</span>}
-              </td>
+              <td className="l">{l.name}</td>
               <td>{money(l.mrp)}</td>
               <td className="c">{l.qty}</td>
               <td>{money(l.value)}</td>
@@ -196,33 +196,68 @@ function InvoiceSheet({ inv, data }: { inv: Invoice; data: Data }) {
         </tbody>
       </table>
 
-      {due !== 0 && (
-        <section className={`due ${due < 0 ? "adv" : ""}`}>
-          {due > 0 ? (
-            <>
-              <div>
-                Previous due <b>৳ {money(due)}</b>
-              </div>
-              <div>
-                With this invoice <b>৳ {money(due + t.payable)}</b>
-              </div>
-            </>
-          ) : (
-            <>
-              <div>
-                Paid in advance <b>৳ {money(-due)}</b>
-              </div>
-              <div>
-                Left to pay for this invoice <b>৳ {money(Math.max(0, t.payable + due))}</b>
-              </div>
-            </>
+      <section className="bottom">
+        <div className="left">
+          <div className="box amount">
+            <div className="boxhead">Amount</div>
+            <table className="kv sum">
+              <tbody>
+                <tr>
+                  <th>Total value (MRP)</th>
+                  <td>{money(t.value)}</td>
+                </tr>
+                <tr>
+                  <th>Discount</th>
+                  <td>− {money(t.discount)}</td>
+                </tr>
+                <tr className="line">
+                  <th>Total</th>
+                  <td>{money(t.subTotal)}</td>
+                </tr>
+                {t.special > 0 && (
+                  <tr>
+                    <th>Special discount{specialPct > 0 ? ` (${specialPct}%)` : ""}</th>
+                    <td>− {money(t.special)}</td>
+                  </tr>
+                )}
+                {t.round !== 0 && (
+                  <tr>
+                    <th>Round</th>
+                    <td>
+                      {t.round > 0 ? "+ " : "− "}
+                      {money(Math.abs(t.round))}
+                    </td>
+                  </tr>
+                )}
+                <tr className="pay">
+                  <th>Net payable</th>
+                  <td>৳ {money(t.payable)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          {due !== 0 && (
+            <div className="due">
+              <span>{due > 0 ? "Previous due" : "Advance paid"}</span>
+              <b>৳ {money(Math.abs(due))}</b>
+            </div>
           )}
-        </section>
-      )}
+        </div>
+        <div className="right">
+          <div className="sign">
+            <div className="signline" />
+            Received by
+          </div>
+          <div className="sign">
+            <div className="signline" />
+            For {c.name}
+          </div>
+        </div>
+      </section>
 
       <footer className="foot">
-        <span>Received by: ____________________</span>
-        <span className="muted">Printed {time(data.printedAt)}</span>
+        <span>Thank you for your order.</span>
+        <span>Printed {dateTime(data.printedAt)}</span>
       </footer>
     </article>
   );
@@ -305,7 +340,7 @@ export default function PrintInvoices() {
 const css = `
 @page { size: A5 portrait; margin: 8mm 7mm; }
 html, body { background: #e5e7eb; }
-.print-root { color: #111; font-family: Arial, Helvetica, sans-serif; line-height: 1.3; padding-bottom: 2em; }
+.print-root { color: #000; font-family: Arial, Helvetica, sans-serif; line-height: 1.3; padding-bottom: 2em; }
 .print-root .toolbar { position: sticky; top: 0; z-index: 5; display: flex; gap: .6em; align-items: center; padding: .7em 1em; background: #fff; border-bottom: 1px solid #ddd; font-size: 11pt; }
 .print-root .toolbar .grow { flex: 1; }
 .print-root .toolbar button { border: 1px solid #0F9D8F; color: #0F9D8F; background: #fff; border-radius: .4em; padding: .3em .8em; cursor: pointer; font-weight: 600; }
@@ -314,49 +349,59 @@ html, body { background: #e5e7eb; }
 .print-root .toolbar .pct { min-width: 3em; text-align: center; }
 .print-root .err { margin: 1.5em auto; max-width: 40em; color: #b91c1c; background: #fef2f2; padding: .8em 1em; border-radius: .4em; font-size: 11pt; }
 .print-root .wait { text-align: center; margin-top: 3em; font-size: 11pt; color: #555; }
-/* on screen: an A5 sheet (148 mm wide, at least 210 mm tall) */
-.sheet { background: #fff; width: 148mm; max-width: 100%; min-height: 210mm; margin: 1.2em auto; padding: 8mm 7mm; box-sizing: border-box; box-shadow: 0 .2em 1em rgba(0,0,0,.12); }
-.sheet .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1em; }
-.sheet .brand { display: flex; gap: .7em; align-items: center; min-width: 0; }
-.sheet .logo { height: 3.6em; width: auto; }
-.sheet .company { font-size: 1.55em; font-weight: 700; color: #156A98; line-height: 1.1; }
-.sheet .muted { color: #555; font-size: .9em; }
-.sheet .invmeta { text-align: right; white-space: nowrap; }
-.sheet .invmeta .title { font-size: 1.35em; font-weight: 700; letter-spacing: .12em; color: #0F9D8F; }
-.sheet .invmeta .void { margin-top: .2em; border: 1.5px solid #b91c1c; color: #b91c1c; font-weight: 700; padding: 0 .4em; display: inline-block; letter-spacing: .08em; }
-.sheet .codes { display: flex; align-items: center; gap: .8em; margin: .6em 0 .5em; }
-.sheet .codes .bar { flex: 1; height: 3.2em; width: 100%; display: block; }
-.sheet .codes .qr { width: 4.4em; height: 4.4em; flex: none; display: block; }
-.sheet .codes .qr svg { width: 100%; height: 100%; display: block; }
-.sheet .boxes { display: flex; gap: .6em; margin-bottom: .6em; }
-.sheet .box { flex: 1; border: 1px solid #999; border-radius: .3em; padding: .35em .5em; min-width: 0; }
-.sheet .boxhead { font-weight: 700; font-size: .85em; text-transform: uppercase; letter-spacing: .06em; color: #156A98; border-bottom: 1px solid #ccc; padding-bottom: .2em; margin-bottom: .25em; }
+/* the invoice itself: black on white only */
+.sheet { background: #fff; color: #000; width: 148mm; max-width: 100%; min-height: 210mm; margin: 1.2em auto; padding: 8mm 7mm; box-sizing: border-box; box-shadow: 0 .2em 1em rgba(0,0,0,.12); display: flex; flex-direction: column; }
+.sheet .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1em; padding-bottom: .5em; border-bottom: 2px solid #000; }
+.sheet .brandrow { display: flex; align-items: center; gap: .5em; }
+.sheet .logo { height: 2.6em; width: auto; filter: grayscale(1) contrast(1.4); }
+.sheet .company { font-size: 1.6em; font-weight: 800; letter-spacing: .02em; }
+.sheet .contact { margin-top: .25em; font-size: .82em; line-height: 1.35; }
+.sheet .invmeta { text-align: right; }
+.sheet .invmeta .title { font-size: 1.45em; font-weight: 800; letter-spacing: .25em; margin-bottom: .15em; }
+.sheet table.meta { border-collapse: collapse; margin-left: auto; font-size: .88em; }
+.sheet table.meta th { text-align: left; font-weight: 400; padding: .05em .7em .05em 0; white-space: nowrap; }
+.sheet table.meta td { text-align: right; white-space: nowrap; padding: .05em 0; }
+.sheet .pay { border: 1px solid #000; padding: 0 .35em; font-weight: 700; font-size: .9em; letter-spacing: .05em; }
+.sheet .void { margin-top: .3em; border: 2px solid #000; font-weight: 800; padding: 0 .5em; display: inline-block; letter-spacing: .12em; }
+.sheet .row2 { display: flex; gap: .7em; align-items: stretch; margin: .6em 0; }
+.sheet .box { border: 1px solid #000; padding: .35em .5em; min-width: 0; }
+.sheet .deliv { flex: 1; }
+.sheet .boxhead { font-weight: 700; font-size: .78em; text-transform: uppercase; letter-spacing: .1em; border-bottom: 1px solid #000; padding-bottom: .15em; margin-bottom: .25em; }
 .sheet table.kv { width: 100%; border-collapse: collapse; }
-.sheet table.kv th { text-align: left; font-weight: 400; color: #555; padding: .1em .5em .1em 0; white-space: nowrap; vertical-align: top; width: 1%; }
-.sheet table.kv td { padding: .1em 0; vertical-align: top; overflow-wrap: anywhere; }
-.sheet table.sum th { width: auto; }
-.sheet table.sum td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.sheet table.sum tr.line th, .sheet table.sum tr.line td { border-top: 1px solid #ccc; padding-top: .2em; }
-.sheet table.sum tr.pay th, .sheet table.sum tr.pay td { border-top: 1.5px solid #111; padding-top: .25em; font-weight: 700; font-size: 1.15em; color: #111; }
+.sheet table.kv th { text-align: left; font-weight: 400; padding: .07em .6em .07em 0; white-space: nowrap; vertical-align: top; width: 1%; }
+.sheet table.kv td { padding: .07em 0; vertical-align: top; overflow-wrap: anywhere; }
+.sheet .codes { display: flex; align-items: center; gap: .45em; border: 1px solid #000; padding: .4em; }
+.sheet .codecol { display: flex; flex-direction: column; align-items: center; gap: .2em; }
+.sheet .codes .bar { width: 12em; height: 2.4em; display: block; }
+.sheet .scan { font-size: .7em; white-space: nowrap; }
+.sheet .codes .qr { width: 3.6em; height: 3.6em; flex: none; display: block; }
+.sheet .codes .qr svg { width: 100%; height: 100%; display: block; }
 .sheet table.items { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.sheet table.items th, .sheet table.items td { border: 1px solid #999; padding: .25em .35em; text-align: right; }
-.sheet table.items thead th { background: #eef6f8; font-size: .9em; white-space: nowrap; }
+.sheet table.items th, .sheet table.items td { border: 1px solid #000; padding: .25em .35em; text-align: right; }
+.sheet table.items thead th { font-size: .88em; white-space: nowrap; font-weight: 700; border-bottom: 2px solid #000; }
 .sheet table.items .l { text-align: left; }
 .sheet table.items .c { text-align: center; }
 .sheet table.items td.l { overflow-wrap: anywhere; }
-.sheet table.items .gen { color: #666; font-size: .85em; }
 .sheet table.items tr { break-inside: avoid; }
-.sheet table.items tr.total td { font-weight: 700; background: #f3f4f6; }
-.sheet .due { display: flex; justify-content: space-between; gap: 1em; flex-wrap: wrap; margin-top: .7em; border: 1.5px solid #b45309; background: #fffbeb; border-radius: .3em; padding: .4em .6em; break-inside: avoid; }
-.sheet .due.adv { border-color: #047857; background: #ecfdf5; }
-.sheet .foot { display: flex; justify-content: space-between; margin-top: 1.4em; font-size: .9em; break-inside: avoid; }
+.sheet table.items tr.total td { font-weight: 700; border-top: 2px solid #000; }
+.sheet .bottom { display: flex; gap: 1em; margin-top: .7em; break-inside: avoid; align-items: stretch; }
+.sheet .bottom .left { width: 55%; display: flex; flex-direction: column; gap: .5em; }
+.sheet .bottom .right { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 1.6em; padding-bottom: .2em; }
+.sheet table.sum th { width: auto; }
+.sheet table.sum td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sheet table.sum tr.line th, .sheet table.sum tr.line td { border-top: 1px solid #000; padding-top: .2em; }
+.sheet table.sum tr.pay th, .sheet table.sum tr.pay td { border-top: 2px solid #000; padding-top: .25em; font-weight: 800; font-size: 1.15em; }
+.sheet .due { display: flex; justify-content: space-between; align-items: center; border: 2px solid #000; padding: .4em .55em; font-size: 1.15em; font-weight: 700; }
+.sheet .due b { font-size: 1.1em; }
+.sheet .sign { text-align: center; font-size: .85em; }
+.sheet .signline { border-top: 1px solid #000; margin-bottom: .2em; }
+.sheet .foot { display: flex; justify-content: space-between; margin-top: auto; padding-top: .8em; font-size: .78em; }
 @media print {
   html, body { background: #fff; }
   .no-print { display: none !important; }
   .print-root { padding: 0; }
-  .sheet { width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; box-shadow: none; break-after: page; }
+  .sheet { width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; box-shadow: none; break-after: page; display: block; }
   .sheet:last-child { break-after: auto; }
-  .sheet table.items thead th, .sheet table.items tr.total td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .sheet .due { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sheet .foot { margin-top: .8em; }
 }
 `;

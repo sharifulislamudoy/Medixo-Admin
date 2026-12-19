@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Trash2, X } from "lucide-react";
 import ReceivePayment from "@/components/admin/ReceivePayment";
+import MoneyStatement from "@/components/admin/MoneyStatement";
 import OfferForm from "@/components/admin/OfferForm";
 import { TierBadge } from "@/lib/tiers";
 
@@ -218,6 +219,11 @@ export default function CustomerDetail({ id, onClose, onChanged }: { id: string 
                 )}
               </section>
             </div>
+
+            <section className="rounded-xl bg-white p-4 shadow-sm">
+              <h3 className="mb-2 font-semibold text-gray-800">Statement (every invoice and payment, balance after each)</h3>
+              <MoneyStatement url={`/api/admin/dues/${d.user.id}/ledger`} reload={`${d.account.due}:${d.payments.length}`} />
+            </section>
 
             <div className="grid gap-4 md:grid-cols-2">
               <section className="rounded-xl bg-white p-4 shadow-sm">

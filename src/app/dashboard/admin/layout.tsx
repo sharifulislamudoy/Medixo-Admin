@@ -36,6 +36,7 @@ const NAV: Entry[] = [
       { name: "Shipment", href: "/dashboard/admin/delivery-shipment" },
       { name: "Delivery Route", href: "/dashboard/admin/delivery-route" },
       { name: "Delivery Boys", href: "/dashboard/admin/delivery-boy" },
+      { name: "Invoice details", href: "/dashboard/admin/invoice-details" },
     ],
   },
   {

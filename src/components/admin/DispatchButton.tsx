@@ -7,6 +7,17 @@ import { Truck } from "lucide-react";
 import toast from "react-hot-toast";
 
 type Skipped = { invoiceNo: string; customerName: string; customerShopName: string | null; customerPhone: string };
+// an invoice below the minimum delivery amount (Admin > Settings)
+type Small = {
+  id: string;
+  invoiceNo: string;
+  total: number;
+  shortBy: number;
+  items: number;
+  customer: { shop: string | null; name: string; phone: string; address: string; route: string | null };
+};
+type Choice = "SHIP" | "HOLD" | "CANCEL";
+const tk = (n: number) => `৳${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 interface Props {
   processingCount: number;
@@ -16,14 +27,45 @@ export default function DispatchButton({ processingCount }: Props) {
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [skipped, setSkipped] = useState<Skipped[] | null>(null);
+  // small invoices: what the admin chose for each (after calling the shop); null = not checked yet
+  const [small, setSmall] = useState<{ min: number; list: Small[] } | null>(null);
+  const [choice, setChoice] = useState<Record<string, Choice>>({});
+  const [checking, setChecking] = useState(false);
+
+  // before anything ships: which invoices are below the minimum delivery amount?
+  const open = async () => {
+    setShowConfirm(true);
+    setChecking(true);
+    try {
+      const res = await fetch("/api/admin/dispatch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ check: true }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not check the orders");
+      setSmall({ min: data.minDeliveryAmount, list: data.small });
+      setChoice(Object.fromEntries(data.small.map((o: Small) => [o.id, "HOLD" as Choice])));
+    } catch (e: any) {
+      toast.error(e.message);
+      setShowConfirm(false);
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const handleDispatch = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/dispatch", { method: "POST" });
+      const pick = (c: Choice) => Object.entries(choice).filter(([, v]) => v === c).map(([k]) => k);
+      const res = await fetch("/api/admin/dispatch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shipSmall: pick("SHIP"), cancelSmall: pick("CANCEL") }),
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to dispatch");
-      toast.success(`Dispatched ${data.count} orders to delivery boys`);
+      toast.success(
+        `Dispatched ${data.count} orders` +
+          (data.held?.length ? ` · ${data.held.length} small kept in Processing` : "") +
+          (data.cancelled?.length ? ` · ${data.cancelled.length} cancelled` : ""),
+      );
       const left: Skipped[] = data.skipped || [];
       if (left.length) {
         // Keep the dialog open and list the orders that could not be dispatched
@@ -42,7 +84,7 @@ export default function DispatchButton({ processingCount }: Props) {
   return (
     <>
       <button
-        onClick={() => setShowConfirm(true)}
+        onClick={open}
         disabled={processingCount === 0}
         className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
       >
@@ -64,7 +106,7 @@ export default function DispatchButton({ processingCount }: Props) {
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl shadow-2xl p-6 z-50 max-w-md w-full"
+              className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl shadow-2xl p-6 z-50 w-[calc(100%-2rem)] max-h-[90vh] overflow-y-auto ${small?.list.length && !skipped ? "max-w-4xl" : "max-w-md"}`}
             >
               {skipped ? (
                 <>
@@ -92,9 +134,78 @@ export default function DispatchButton({ processingCount }: Props) {
               ) : (
               <>
               <h3 className="text-xl font-bold text-gray-800 mb-4">Confirm Dispatch</h3>
-              <p className="text-gray-600 mb-6">
-                Are you sure you want to dispatch all {processingCount} processing orders? They will be marked as <strong>SHIPPED</strong> and assigned to the respective delivery boys.
-              </p>
+              {checking || !small ? (
+                <div className="mb-6 h-20 animate-pulse rounded-lg bg-gray-100" />
+              ) : small.list.length === 0 ? (
+                <p className="text-gray-600 mb-6">
+                  Are you sure you want to dispatch all {processingCount} processing orders? They will be marked as <strong>SHIPPED</strong> and assigned to the respective delivery boys.
+                </p>
+              ) : (
+                <div className="mb-6">
+                  <p className="mb-3 text-sm text-gray-600">
+                    <b className="text-amber-700">{small.list.length} invoice{small.list.length === 1 ? " is" : "s are"} below the minimum delivery amount ({tk(small.min)}).</b> Call the
+                    shop, then choose for each. <b>Keep</b> leaves it in Processing (more may be added tomorrow). All other orders are dispatched as usual.
+                  </p>
+                  <div className="overflow-x-auto rounded-lg border">
+                    <table className="w-full min-w-[720px] text-sm">
+                      <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
+                        <tr>
+                          <th className="px-3 py-2">#</th>
+                          <th className="px-3 py-2">Shop</th>
+                          <th className="px-3 py-2">Invoice</th>
+                          <th className="px-3 py-2 text-right">Amount</th>
+                          <th className="px-3 py-2">Choose</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {small.list.map((o, i) => (
+                          <tr key={o.id} className="align-top text-gray-700">
+                            <td className="px-3 py-2">{i + 1}</td>
+                            <td className="px-3 py-2">
+                              <div className="font-semibold text-gray-900">{o.customer.shop || o.customer.name}</div>
+                              {o.customer.shop && <div>{o.customer.name}</div>}
+                              <a href={`tel:${o.customer.phone}`} className="text-[#156A98] hover:underline">{o.customer.phone}</a>
+                              <div className="text-xs text-gray-500">
+                                {o.customer.address}
+                                {o.customer.route ? ` · Route ${o.customer.route}` : ""}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2">
+                              #{o.invoiceNo}
+                              <div className="text-xs text-gray-500">{o.items} product{o.items === 1 ? "" : "s"}</div>
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <div className="font-semibold text-gray-900">{tk(o.total)}</div>
+                              <div className="text-xs text-red-600">{tk(o.shortBy)} short</div>
+                            </td>
+                            <td className="px-3 py-2">
+                              <div className="inline-flex overflow-hidden rounded-lg border text-xs font-semibold">
+                                {(
+                                  [
+                                    ["SHIP", "Ship anyway", "bg-emerald-600 text-white"],
+                                    ["HOLD", "Keep", "bg-gray-700 text-white"],
+                                    ["CANCEL", "Cancel", "bg-red-600 text-white"],
+                                  ] as const
+                                ).map(([v, label, on]) => (
+                                  <button
+                                    key={v}
+                                    type="button"
+                                    onClick={() => setChoice({ ...choice, [o.id]: v })}
+                                    className={`px-2.5 py-1.5 ${choice[o.id] === v ? on : "bg-white text-gray-600 hover:bg-gray-50"}`}
+                                  >
+                                    {label}
+                                  </button>
+                                ))}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="mt-2 text-xs text-gray-500">A cancelled order shows the shop: &quot;Below the minimum delivery amount&quot;.</p>
+                </div>
+              )}
               <div className="flex gap-3">
                 <button
                   onClick={() => setShowConfirm(false)}
@@ -105,7 +216,7 @@ export default function DispatchButton({ processingCount }: Props) {
                 </button>
                 <button
                   onClick={handleDispatch}
-                  disabled={loading}
+                  disabled={loading || checking || !small}
                   className="flex-1 px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:opacity-90 transition disabled:opacity-50"
                 >
                   {loading ? "Dispatching..." : "Confirm"}

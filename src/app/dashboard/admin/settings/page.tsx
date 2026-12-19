@@ -1,12 +1,13 @@
 "use client";
-// Admin > Settings: order offer, monthly offer, when a customer counts as inactive, tiers, reorder reminders, printed invoice.
+// Admin > Settings: order offer, monthly offer, when a customer counts as inactive, tiers, reorder reminders.
 // A change applies to orders processed from now on; orders already processed keep their terms.
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { BadgePercent, CalendarClock, Crown, Gift, Printer, RotateCcw } from "lucide-react";
+import { BadgePercent, CalendarClock, Crown, Gift, RotateCcw, Truck } from "lucide-react";
 
 type S = {
   orderOfferMin: number;
+  minDeliveryAmount: number;
   orderOfferPercent: number;
   monthlyOfferEnabled: boolean;
   monthlyOfferMin: number;
@@ -21,13 +22,14 @@ type S = {
   invoiceAddress: string;
   invoicePhone: string;
   invoiceEmail: string;
+  invoiceWebsite: string;
   customerSiteUrl: string;
 };
 /** Text settings (the rest are numbers or on/off) */
-const TEXT: (keyof S)[] = ["invoiceCompany", "invoiceAddress", "invoicePhone", "invoiceEmail", "customerSiteUrl"];
+// (edited on Admin > Invoice details; kept here so saving this page sends them back unchanged)
+const TEXT: (keyof S)[] = ["invoiceCompany", "invoiceAddress", "invoicePhone", "invoiceEmail", "invoiceWebsite", "customerSiteUrl"];
 
 const box = "w-32 rounded-lg border border-gray-300 px-3 py-2 text-black outline-none focus:border-[#0F9D8F] focus:ring-2 focus:ring-[#0F9D8F]/30";
-const wide = "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-black outline-none focus:border-[#0F9D8F] focus:ring-2 focus:ring-[#0F9D8F]/30";
 const tk = (n: number) => `৳${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 export default function SettingsPage() {
@@ -79,6 +81,20 @@ export default function SettingsPage() {
         <h1 className="text-3xl font-bold text-gray-800">Settings</h1>
         <p className="mt-1 text-sm text-gray-600">Changes apply to orders processed from now on. Orders already processed keep the terms they were processed with.</p>
       </div>
+
+      <section className="space-y-4 rounded-xl bg-white p-6 shadow">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800">
+          <Truck size={20} className="text-[#0F9D8F]" /> Minimum delivery amount
+        </h2>
+        <label className="block text-sm text-gray-700">
+          We deliver orders of at least
+          <div className="mt-1 flex items-center gap-1">৳ <input className={box} type="number" min="0" step="1" value={String(f.minDeliveryAmount)} onChange={set("minDeliveryAmount")} /></div>
+        </label>
+        <p className="text-sm text-gray-600">
+          Customers can order any amount. A shop&apos;s orders of the day are added together at processing; when you press <b>Dispatch</b>, invoices
+          below {tk(n("minDeliveryAmount"))} are listed first, so you can call the shop and choose: ship anyway, keep for later, or cancel.
+        </p>
+      </section>
 
       <section className="space-y-4 rounded-xl bg-white p-6 shadow">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800">
@@ -191,38 +207,6 @@ export default function SettingsPage() {
         <button onClick={sendNow} disabled={sending} className="rounded-lg border border-[#0F9D8F] px-4 py-2 text-sm font-medium text-[#0F9D8F] hover:bg-[#0F9D8F]/10 disabled:opacity-50">
           {sending ? "Sending…" : "Send reminders now"}
         </button>
-      </section>
-
-      <section className="space-y-4 rounded-xl bg-white p-6 shadow">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800">
-          <Printer size={20} className="text-[#0F9D8F]" /> Printed invoice
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm text-gray-700">
-            Company name
-            <input className={wide} maxLength={80} value={String(f.invoiceCompany)} onChange={set("invoiceCompany")} />
-          </label>
-          <label className="text-sm text-gray-700">
-            Phone
-            <input className={wide} maxLength={60} value={String(f.invoicePhone)} onChange={set("invoicePhone")} placeholder="01XXXXXXXXX" />
-          </label>
-          <label className="text-sm text-gray-700 sm:col-span-2">
-            Address
-            <input className={wide} maxLength={200} value={String(f.invoiceAddress)} onChange={set("invoiceAddress")} placeholder="House, road, area, Dhaka" />
-          </label>
-          <label className="text-sm text-gray-700">
-            Email
-            <input className={wide} maxLength={100} value={String(f.invoiceEmail)} onChange={set("invoiceEmail")} />
-          </label>
-          <label className="text-sm text-gray-700">
-            Customer website
-            <input className={wide} maxLength={200} value={String(f.customerSiteUrl)} onChange={set("customerSiteUrl")} placeholder="https://medixo.com.bd" />
-          </label>
-        </div>
-        <p className="text-sm text-gray-600">
-          Printed at the top of every invoice. The barcode on the invoice opens {String(f.customerSiteUrl).replace(/\/+$/, "") || "…"}/orders/&lt;invoice no&gt;: the shop sees that order after signing in.
-          Change the website to the real address when the site goes live.
-        </p>
       </section>
 
       <div className="sticky bottom-4 flex justify-end">

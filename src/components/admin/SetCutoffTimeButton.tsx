@@ -4,12 +4,15 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
+import DuplicateReview, { type ReviewGroup } from './DuplicateReview';
 
 export default function SetCutoffTimeButton() {
   const [isLoading, setIsLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [cutoffTime, setCutoffTime] = useState('17:00'); // default 5:00 PM
   const router = useRouter();
+  // possible duplicate orders the admin must answer first (with the cutoff they belong to)
+  const [review, setReview] = useState<{ cutoff: string; groups: ReviewGroup[] } | null>(null);
 
   const handleProcess = async () => {
     setIsLoading(true);
@@ -20,21 +23,34 @@ export default function SetCutoffTimeButton() {
       const cutoffDate = new Date(today);
       cutoffDate.setHours(hours, minutes, 0, 0);
 
-      const res = await fetch('/api/admin/process-orders-by-time', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cutoff: cutoffDate.toISOString() }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
-      toast.success(`${data.count} order${data.count !== 1 ? 's' : ''} moved to PROCESSING.`);
-      router.refresh();
-      setShowModal(false);
+      await run(cutoffDate.toISOString());
     } catch (error: any) {
       toast.error(error.message);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const run = async (cutoff: string) => {
+      const res = await fetch('/api/admin/process-orders-by-time', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cutoff }),
+      });
+      const data = await res.json();
+      if (res.status === 409 && data.review) {
+        // stop and show the shops to check
+        setShowModal(false);
+        setReview({ cutoff, groups: data.review });
+        return;
+      }
+      if (!res.ok) throw new Error(data.error || 'Failed');
+      toast.success(`${data.count} order${data.count !== 1 ? 's' : ''} moved to PROCESSING.`);
+      setReview(null);
+      setShowModal(false);
+      router.refresh();
+      // the orders list on this page reads on load
+      setTimeout(() => window.location.reload(), 400);
   };
 
   return (
@@ -45,6 +61,15 @@ export default function SetCutoffTimeButton() {
       >
         Set Cutoff Time
       </button>
+
+      {review && (
+        <DuplicateReview
+          cutoff={review.cutoff}
+          groups={review.groups}
+          onClose={() => setReview(null)}
+          onDone={() => run(review.cutoff).catch((e) => toast.error(e.message))}
+        />
+      )}
 
       <AnimatePresence>
         {showModal && (
