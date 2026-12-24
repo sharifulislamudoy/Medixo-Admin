@@ -7,6 +7,7 @@ import DispatchButton from "@/components/admin/DispatchButton";
 import ImageProblemsCard from "@/components/admin/ImageProblemsCard";
 import CustomerAlertsCard from "@/components/admin/CustomerAlertsCard";
 import SetCutoffordertimebutton from "@/components/admin/orders/SetCutoffordertimebutton";
+import DashboardPnl from "@/components/admin/DashboardPnl";
 
 export default async function AdminDashboardHome() {
   const session = await getServerSession();
@@ -87,15 +88,8 @@ export default async function AdminDashboardHome() {
         />
       </div>
 
-      {/* Recent Activity Placeholder */}
-      <div className="bg-white rounded-lg shadow p-6">
-        <h2 className="text-lg font-semibold text-gray-800 mb-4">Recent Activity</h2>
-        <div className="space-y-4">
-          <ActivityItem message="New user registration pending approval" time="5 minutes ago" />
-          <ActivityItem message="Order #1234 has been placed" time="2 hours ago" />
-          <ActivityItem message="Product 'Paracetamol' stock updated" time="1 day ago" />
-        </div>
-      </div>
+      {/* Money: today, last 14 days, orders and dues by route */}
+      <DashboardPnl />
     </div>
   );
 }
@@ -108,15 +102,6 @@ function StatCard({ title, value, icon, color }: { title: string; value: number;
         <p className="text-2xl font-bold text-gray-800">{value}</p>
       </div>
       <div className={`p-3 rounded-full bg-gradient-to-br ${color} text-white`}>{icon}</div>
-    </div>
-  );
-}
-
-function ActivityItem({ message, time }: { message: string; time: string }) {
-  return (
-    <div className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
-      <p className="text-gray-700">{message}</p>
-      <span className="text-sm text-gray-400">{time}</span>
     </div>
   );
 }

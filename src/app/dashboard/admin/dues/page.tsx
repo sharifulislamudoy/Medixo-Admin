@@ -274,7 +274,7 @@ export default function DuesPage() {
       {/* Receive panel */}
       {target && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={() => setTarget(null)}>
-          <div className="h-full w-full max-w-md overflow-y-auto bg-gray-50 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="h-full w-full max-w-lg overflow-y-auto bg-gray-50 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white px-5 py-4">
               <div className="min-w-0">
                 <h2 className="truncate text-lg font-bold text-gray-800">{shop ? shop.user.shopName || shop.user.name : "…"}</h2>

@@ -87,11 +87,12 @@ export default function ReceivePayment({
     onDone();
   };
 
-  const Opt = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) => (
+  const Opt = ({ on, onClick, title, children }: { on: boolean; onClick: () => void; title?: string; children: React.ReactNode }) => (
     <button
       type="button"
       onClick={onClick}
-      className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition ${
+      title={title}
+      className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-2 text-[13px] font-medium transition ${
         on ? "border-[#0F9D8F] bg-[#0F9D8F] text-white" : "border-gray-300 bg-white text-gray-700 hover:border-[#0F9D8F]"
       }`}
     >
@@ -143,15 +144,16 @@ export default function ReceivePayment({
 
       <div>
         <p className="mb-1 text-sm text-gray-600">How did it come?</p>
-        <div className="flex flex-wrap gap-2">
-          <Opt on={how === "BANK"} onClick={() => setHow("BANK")}>
-            <Building2 size={16} /> Bank / bKash
+        {/* short labels so the three fit on one line; the full meaning is in the tooltip */}
+        <div className="grid grid-cols-3 gap-2">
+          <Opt on={how === "BANK"} onClick={() => setHow("BANK")} title="Paid by bank transfer or bKash">
+            <Building2 size={15} /> Bank / bKash
           </Opt>
-          <Opt on={how === "OFFICE"} onClick={() => setHow("OFFICE")}>
-            <Banknote size={16} /> Cash at office
+          <Opt on={how === "OFFICE"} onClick={() => setHow("OFFICE")} title="Cash paid at the office">
+            <Banknote size={15} /> Cash
           </Opt>
-          <Opt on={how === "RIDER"} onClick={() => setHow("RIDER")}>
-            <Bike size={16} /> Delivery man brought
+          <Opt on={how === "RIDER"} onClick={() => setHow("RIDER")} title="A delivery man brought the money">
+            <Bike size={15} /> Delivery man
           </Opt>
         </div>
         {how === "RIDER" && (

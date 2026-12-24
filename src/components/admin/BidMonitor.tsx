@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import {
-  ArrowLeft, CheckCircle, Clock, Copy, Lock, Package, PackageCheck, Users, Wallet, XCircle,
+  ArrowLeft, CheckCircle, Clock, Lock, Package, PackageCheck, Users, Wallet, XCircle,
 } from "lucide-react";
 import { supplierTransaction } from "@/lib/supplierTransaction";
 
@@ -23,6 +23,10 @@ type Offer = {
   entries: { quantity: number; exchangeId: string | null }[];
   exchanges: Exchange[];
   quantity: number;
+  /** boxes this supplier won (cheapest rate first) */
+  allocated: number;
+  /** boxes of `allocated` marked "not coming" */
+  shortQuantity: number;
   rate: string;
   createdAt: string;
 };
@@ -46,8 +50,12 @@ type Row = {
 type Board = {
   prNumber: string;
   status: boolean;
-  publicKey: string;
-  expiresAt: string;
+  state: "DRAFT" | "OPEN" | "CLOSED";
+  opensAt: string | null;
+  closedAt: string | null;
+  createdAt: string;
+  publicKey: string | null;
+  expiresAt: string | null;
   items: Row[];
   sourceOrderIds: string[];
 };
@@ -129,101 +137,71 @@ export default function BidMonitor({ id }: { id: string }) {
     );
   }
 
-  const link = location.origin + "/p/" + board.publicKey;
-  const open = board.status && new Date(board.expiresAt) > new Date();
+  const open = board.state === "OPEN";
   const offers = board.items.flatMap((i) => i.offers);
-  const committed = offers.reduce((sum, o) => sum + Math.round(Number(o.rate) * 100) * o.quantity, 0) / 100;
+  const won = (o: Offer) => o.allocated;
+  const normal = (o: Offer) => o.entries.filter((e) => !e.exchangeId).reduce((s, e) => s + e.quantity, 0);
+  const committed = offers.reduce((sum, o) => sum + Math.round(Number(o.rate) * 100) * won(o), 0) / 100;
   const receivedValue =
     offers.reduce(
       (sum, o) => sum + Math.round(Number(o.rate) * 100) * o.entries.reduce((s, e) => s + e.quantity, 0),
       0,
     ) / 100;
-  const suppliers = new Set(offers.map((o) => o.vendorName)).size;
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      toast.success("Supplier link copied");
-    } catch {
-      toast.error("Select the link and copy it manually");
-    }
-  };
-
-  const closeBidding = async () => {
-    if (!confirm("Close bidding for every supplier?")) return;
-    const res = await fetch(path + "/close", { method: "POST" });
-    if (res.ok) toast.success("Bidding closed");
-    else toast.error("Could not close bidding");
-    await refresh();
-  };
+  const suppliers = new Set(offers.filter((o) => won(o) > 0).map((o) => o.vendorName)).size;
+  const coming = offers.reduce((s, o) => s + Math.max(0, won(o) - o.shortQuantity - normal(o)), 0);
+  const short = offers.reduce((s, o) => s + o.shortQuantity, 0);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6 p-4 md:p-6">
       <Link
-        href="/dashboard/admin/procurement"
+        href="/dashboard/admin/buying/history"
         className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 transition-colors hover:text-gray-800"
       >
-        <ArrowLeft size={20} /> All procurements
+        <ArrowLeft size={20} /> Buying history
       </Link>
 
       {/* Header */}
       <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
-            <p className="text-sm font-medium text-gray-500">Supplier offers</p>
-            <h1 className="text-3xl font-bold tracking-tight text-gray-800">{board.prNumber}</h1>
+            <p className="text-sm font-medium text-gray-500">Buying list</p>
+            <h1 className="break-all text-2xl font-bold tracking-tight text-gray-800">{board.prNumber}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-gray-600">
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                  open ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-700"
+                  open ? "bg-green-100 text-green-800" : board.state === "DRAFT" ? "bg-amber-100 text-amber-800" : "bg-gray-100 text-gray-700"
                 }`}
               >
                 {open ? <CheckCircle size={12} /> : <XCircle size={12} />}
-                {open ? "Open for bids" : "Closed"}
+                {open ? "Open for suppliers" : board.state === "DRAFT" ? "Preparing" : "Closed"}
               </span>
               <span className="inline-flex items-center gap-1">
-                <Clock size={14} /> {open ? "Closes" : "Closed at"} {new Date(board.expiresAt).toLocaleString()}
+                <Clock size={14} /> Opened {new Date(board.opensAt ?? board.createdAt).toLocaleString()}
+                {board.state === "CLOSED" && (board.closedAt || board.expiresAt) && <> · closed {new Date((board.closedAt ?? board.expiresAt)!).toLocaleString()}</>}
               </span>
             </div>
           </div>
           {open && (
-            <button
-              onClick={closeBidding}
-              className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-            >
-              <Lock size={16} /> Close bidding
-            </button>
+            <Link href="/dashboard/admin/buying" className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              <Lock size={16} /> Manage the open list
+            </Link>
           )}
         </div>
-
-        {/* Supplier link */}
-        <div className="mt-5">
-          <label className="mb-1 block text-sm font-medium text-gray-700">Supplier link</label>
-          <div className="flex gap-2">
-            <input
-              aria-label="Common supplier link"
-              className="w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-2 text-sm text-gray-700 outline-none"
-              value={link}
-              readOnly
-              onFocus={(e) => e.target.select()}
-            />
-            <button
-              onClick={copyLink}
-              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-gradient-to-r from-[#156A98] to-[#0F9D8F] px-4 py-2 text-sm font-medium text-white shadow-sm hover:opacity-90"
-            >
-              <Copy size={16} /> Copy
-            </button>
-          </div>
-        </div>
+        <p className="mt-3 text-xs text-gray-500">
+          Boxes go to the cheapest rate first. &quot;Gets&quot; = boxes the supplier won. Receive what arrives; if a supplier will not bring the rest,
+          press &quot;Not coming&quot; so it is recorded as short and bought again on the next list.
+        </p>
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
         {[
           { icon: Package, label: "Products", value: board.items.length },
-          { icon: Users, label: "Suppliers bidding", value: suppliers },
-          { icon: Wallet, label: "Committed", value: money(committed) },
+          { icon: Users, label: "Suppliers who won boxes", value: suppliers },
+          { icon: Wallet, label: "Bought (won offers)", value: money(committed) },
           { icon: PackageCheck, label: "Received value", value: money(receivedValue) },
+          { icon: Clock, label: "Boxes still coming", value: coming },
+          { icon: XCircle, label: "Did not come (short)", value: short },
         ].map(({ icon: Icon, label, value }) => (
           <div key={label} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
             <div className="rounded-lg bg-[#0F9D8F]/10 p-2 text-[#0F9D8F]">
@@ -263,7 +241,7 @@ export default function BidMonitor({ id }: { id: string }) {
                 <Stat label="Remaining" value={row.remaining} />
                 <Stat label="Stock" value={stock} tone={stock < 0 ? "text-red-600" : "text-green-700"} />
                 <Stat label="MRP" value={money(row.mrp)} />
-                <Stat label="Ceiling" value={money(row.currentRate)} tone={rateTone(row.currentRate, row)} />
+                <Stat label="Max rate" value={money(row.currentRate)} tone={rateTone(row.currentRate, row)} />
                 <Stat label="Expected" value={money(row.expectedCost)} />
                 <Stat label="Break-even" value={money(row.breakEvenPrice)} />
               </div>
@@ -276,7 +254,7 @@ export default function BidMonitor({ id }: { id: string }) {
                 <table className="w-full min-w-[760px]">
                   <thead>
                     <tr className="border-b border-gray-200 bg-gray-50">
-                      {["Supplier", "Time", "Quantity", "Rate", "Amount", "Received"].map((h) => (
+                      {["Supplier", "Time", "Rate", "Offered", "Gets", "Amount", "Received"].map((h) => (
                         <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">
                           {h}
                         </th>
@@ -288,11 +266,12 @@ export default function BidMonitor({ id }: { id: string }) {
                       <tr key={o.id} className="transition-colors hover:bg-gray-50/80">
                         <td className="px-4 py-3 text-sm font-medium text-gray-800">{o.vendorName}</td>
                         <td className="px-4 py-3 text-sm text-gray-600">{new Date(o.createdAt).toLocaleString()}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{o.quantity}</td>
                         <td className={`px-4 py-3 text-sm ${rateTone(o.rate, row)}`}>{money(o.rate)}</td>
-                        <td className="px-4 py-3 text-sm font-medium text-gray-800">{money(o.quantity * Number(o.rate))}</td>
+                        <td className="px-4 py-3 text-sm text-gray-700">{o.quantity}</td>
+                        <td className={`px-4 py-3 text-sm font-semibold ${o.allocated ? "text-green-700" : "text-gray-400"}`}>{o.allocated}</td>
+                        <td className="px-4 py-3 text-sm font-medium text-gray-800">{money((Math.round(Number(o.rate) * 100) * o.allocated) / 100)}</td>
                         <td className="px-4 py-3">
-                          <Receive offer={o} unit={row.unit} refresh={refresh} />
+                          <Receive offer={o} unit={row.unit} refresh={refresh} closed={board.state === "CLOSED"} />
                           <SupplierExchanges offer={o} unit={row.unit} refresh={refresh} />
                         </td>
                       </tr>
@@ -308,19 +287,25 @@ export default function BidMonitor({ id }: { id: string }) {
   );
 }
 
-function Receive({ offer, unit, refresh }: { offer: Offer; unit: string; refresh: () => Promise<void> }) {
+function Receive({ offer, unit, refresh, closed }: { offer: Offer; unit: string; refresh: () => Promise<void>; closed: boolean }) {
   const [busy, setBusy] = useState(false);
   // Normal receipts only (exchange boxes are shown separately)
   const received = offer.entries.filter((e) => !e.exchangeId).reduce((sum, entry) => sum + entry.quantity, 0);
-  const remaining = offer.quantity - received;
+  // only the boxes this supplier won, minus boxes marked "not coming"
+  const due = offer.allocated - offer.shortQuantity;
+  const remaining = due - received;
+  if (offer.allocated === 0) return <span className="text-xs text-gray-400">Lost to a cheaper offer</span>;
 
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-2 text-sm">
-        <span className={received >= offer.quantity ? "font-medium text-green-700" : "text-gray-700"}>
-          {received} / {offer.quantity}
+        <span className={received >= due ? "font-medium text-green-700" : "text-gray-700"}>
+          {received} / {offer.allocated}
         </span>
-        {received >= offer.quantity && (
+        {offer.shortQuantity > 0 && (
+          <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">{offer.shortQuantity} not coming</span>
+        )}
+        {received >= due && offer.shortQuantity === 0 && (
           <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">Fully received</span>
         )}
       </div>
@@ -362,6 +347,25 @@ function Receive({ offer, unit, refresh }: { offer: Offer; unit: string; refresh
           >
             {busy ? "Saving..." : "Confirm received"}
           </button>
+          {closed && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                if (!confirm(`${remaining} ${unit} from ${offer.vendorName} will not come? They will be recorded as short and bought again on the next list.`)) return;
+                setBusy(true);
+                const r = await fetch(`/api/admin/supplier-offers/${offer.id}/not-coming`, { method: "POST" });
+                setBusy(false);
+                if (r.ok) {
+                  toast.success("Recorded as short");
+                  await refresh();
+                } else toast.error((await r.json().catch(() => ({}))).message || "Could not save");
+              }}
+              className="rounded-lg border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+            >
+              Not coming
+            </button>
+          )}
         </form>
       )}
     </div>

@@ -3,21 +3,20 @@
 // Two settings; prices are protected automatically when the cost goes up.
 // "Needs attention" lists only what the system cannot fix alone, each with one clear action.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PriceDriftBanner } from "@/components/admin/PriceDrift";
 import toast from "react-hot-toast";
 import Link from "next/link";
-import { EyeOff, Pencil, Percent, Undo2, Wand2, X } from "lucide-react";
+import { EyeOff, Pencil, Percent, Undo2, Wand2 } from "lucide-react";
 import EditProductModal from "@/components/admin/EditProductModal";
 import BulkPriceModal from "@/components/admin/BulkPriceModal";
 import ProductFilters, { describeFilters, emptyFilters, filterQuery, targetFilter, useFacets, type Filters } from "@/components/admin/ProductFilters";
 
 type Settings = { minMargin: number; newProductDiscount: number | null };
 type Analysis = { status: string; cost: number; price: number; mrp: number; margin: number | null; minMargin: number; floor: number | null; fixPrice: number | null };
-type Report = { id: string; price: number; seller: string | null; note: string | null; createdAt: string };
 type Item = {
-  kind: "BELOW_MIN" | "COST_TOO_HIGH" | "NO_PRICE" | "CHEAPER_ELSEWHERE";
+  kind: "BELOW_MIN" | "COST_TOO_HIGH" | "NO_PRICE";
   product: { id: string; name: string; sku: string; status: boolean; brand: { name: string } | null; generic: { name: string } | null };
   analysis: Analysis;
-  reports: Report[];
 };
 type Attention = { settings: Settings; counts: Record<string, number>; total: number; fixable: number; noCost: number; items: Item[] };
 
@@ -26,7 +25,6 @@ const KIND: Record<Item["kind"], { text: string; tone: string }> = {
   BELOW_MIN: { text: "Profit too low", tone: "bg-amber-100 text-amber-800" },
   COST_TOO_HIGH: { text: "Cost too close to MRP", tone: "bg-red-100 text-red-800" },
   NO_PRICE: { text: "No price", tone: "bg-gray-200 text-gray-800" },
-  CHEAPER_ELSEWHERE: { text: "Customer saw it cheaper", tone: "bg-purple-100 text-purple-800" },
 };
 
 export default function PricingPage() {
@@ -46,6 +44,8 @@ export default function PricingPage() {
           is only what needs you. To edit a price, use <Link href="/dashboard/admin/products" className="text-[#156A98] underline">Products</Link> or ✏️.
         </p>
       </div>
+      {/* automatic / bulk price changes can leave open orders with the old price */}
+      <PriceDriftBanner />
       {settings && <SettingsCard value={settings} onSaved={setSettings} />}
       <div className="flex flex-wrap gap-2">
         {([
@@ -109,10 +109,7 @@ function problem(i: Item) {
   const a = i.analysis;
   if (i.kind === "BELOW_MIN") return `Profit ${a.margin?.toFixed(2)}%, minimum is ${a.minMargin}%.`;
   if (i.kind === "COST_TOO_HIGH") return `Cost ${taka(a.cost)} + ${a.minMargin}% is above MRP ${taka(a.mrp)}. Buy it cheaper, or hide it.`;
-  if (i.kind === "NO_PRICE")
-    return a.fixPrice != null ? "No price yet: customers cannot see it." : a.mrp > 0 ? "No price yet: customers cannot see it. Set it with ✏️." : "No price and no MRP: set them with ✏️.";
-  const low = Math.min(...i.reports.map((r) => r.price));
-  return `${i.reports.length} customer report(s): seen at ${taka(low)}. Our price ${taka(a.price)}.`;
+  return a.fixPrice != null ? "No price yet: customers cannot see it." : a.mrp > 0 ? "No price yet: customers cannot see it. Set it with ✏️." : "No price and no MRP: set them with ✏️.";
 }
 
 function NeedsAttention() {
@@ -147,18 +144,13 @@ function NeedsAttention() {
     toast.success("Hidden from customers");
     void load();
   };
-  const dismiss = async (productId: string) => {
-    const r = await fetch(`/api/admin/pricing/reports?productId=${productId}`, { method: "DELETE" });
-    if (!r.ok) return toast.error("Could not dismiss");
-    void load();
-  };
 
   const items = data?.items ?? [];
   const fixable = items.filter((i) => i.analysis.fixPrice != null);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        {(["", "BELOW_MIN", "COST_TOO_HIGH", "NO_PRICE", "CHEAPER_ELSEWHERE"] as const).map((k) => (
+        {(["", "BELOW_MIN", "COST_TOO_HIGH", "NO_PRICE"] as const).map((k) => (
           <button
             key={k || "all"}
             onClick={() => setKind(k)}
@@ -232,12 +224,7 @@ function NeedsAttention() {
                         <EyeOff size={14} /> Hide product
                       </button>
                     )}
-                    {i.kind === "CHEAPER_ELSEWHERE" && (
-                      <button onClick={() => dismiss(i.product.id)} className="inline-flex w-36 items-center justify-center gap-1 rounded border border-gray-300 px-3 py-1 text-gray-700 hover:bg-gray-50">
-                        <X size={14} /> Checked, dismiss
-                      </button>
-                    )}
-                    {a.fixPrice == null && i.kind !== "CHEAPER_ELSEWHERE" && i.kind !== "COST_TOO_HIGH" && (
+                    {a.fixPrice == null && i.kind !== "COST_TOO_HIGH" && (
                       <button onClick={() => setEditId(i.product.id)} className="w-36 rounded border border-gray-300 px-3 py-1 text-gray-700 hover:bg-gray-50">
                         Set price
                       </button>

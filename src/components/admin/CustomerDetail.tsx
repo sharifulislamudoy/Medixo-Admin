@@ -7,6 +7,7 @@ import { Trash2, X } from "lucide-react";
 import ReceivePayment from "@/components/admin/ReceivePayment";
 import MoneyStatement from "@/components/admin/MoneyStatement";
 import OfferForm from "@/components/admin/OfferForm";
+import ShopLocationCard from "@/components/admin/ShopLocationCard";
 import { TierBadge } from "@/lib/tiers";
 
 type TierInfo = {
@@ -162,6 +163,8 @@ export default function CustomerDetail({ id, onClose, onChanged }: { id: string 
                 </div>
               )}
             </section>
+
+            <ShopLocationCard userId={d.user.id} address={d.user.address} />
 
             <section className="rounded-xl bg-white p-4 shadow-sm">
               <h3 className="mb-3 font-semibold text-gray-800">Receive money</h3>

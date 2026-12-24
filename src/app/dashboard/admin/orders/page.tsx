@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/session-client';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MoreVertical, Eye, Edit, Tag, Trash2, Info, ChevronDown, Printer } from 'lucide-react';
+import { MoreVertical, Eye, Edit, Tag, Trash2, Info, ChevronDown, Printer, Plus, X, UserCog, PackageSearch } from 'lucide-react';
 import toast from 'react-hot-toast';
+import CreateOrderModal from '@/components/admin/CreateOrderModal';
+import { PriceDriftBanner } from '@/components/admin/PriceDrift';
 import ViewOrderModal from '@/components/admin/ViewOrderModal';
 import EditOrderModal from '@/components/admin/EditOrderModal';
 import StatusModal from '@/components/admin/StatusModal';
@@ -30,6 +32,8 @@ interface Order {
   status: 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'RETURNED' | 'CANCELLED';
   items: OrderItem[];
   deliveryCode?: { code: string } | null;
+  /** an admin placed this order for the shop */
+  createdById?: string | null;
 }
 
 interface OrderItem {
@@ -86,7 +90,9 @@ export default function AdminOrdersPage() {
   const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
   const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
   const [bulkActionOpen, setBulkActionOpen] = useState(false);
-  const [creatingProcurement, setCreatingProcurement] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  // products matching the search, shown in a small window instead of under the invoice number
+  const [matchesFor, setMatchesFor] = useState<Order | null>(null);
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -238,18 +244,6 @@ export default function AdminOrdersPage() {
     setCustomerModalOpen(true);
   };
 
-// Inside AdminOrdersPage component, replace handleCreateProcurement with:
-
-const handleCreateProcurement = () => {
-  if (selectedOrders.size === 0) {
-    toast.error('Please select at least one order');
-    return;
-  }
-  const orderIds = Array.from(selectedOrders).join(',');
-  router.push(`/dashboard/admin/procurement/new?orderIds=${orderIds}`);
-  setBulkActionOpen(false);
-};
-
 // Bulk actions → Print invoice: A5 invoices of the ticked orders, in the order shown in the list, in a new tab
 const handlePrintInvoices = () => {
   if (selectedOrders.size === 0) {
@@ -291,7 +285,44 @@ const handlePrintInvoices = () => {
       transition={{ duration: 0.4 }}
       className="space-y-6"
     >
-      <h1 className="text-3xl font-bold text-gray-800">Orders</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold text-gray-800">Orders</h1>
+        <button
+          onClick={() => setCreateOpen(true)}
+          className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#156A98] to-[#0F9D8F] px-4 py-2 text-sm font-semibold text-white shadow hover:opacity-90"
+        >
+          <Plus size={16} /> Create order for a shop
+        </button>
+      </div>
+      <PriceDriftBanner />
+      {createOpen && <CreateOrderModal onClose={() => setCreateOpen(false)} onCreated={() => fetchOrders()} />}
+      {matchesFor && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4" onClick={() => setMatchesFor(null)}>
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-start justify-between">
+              <div>
+                <h3 className="font-bold text-gray-900">#{matchesFor.invoiceNo}: products matching &quot;{search}&quot;</h3>
+                <p className="text-sm text-gray-500">{matchesFor.customerShopName || matchesFor.customerName}</p>
+              </div>
+              <button onClick={() => setMatchesFor(null)} className="rounded-full p-1.5 text-gray-500 hover:bg-gray-100" aria-label="Close">
+                <X size={18} />
+              </button>
+            </div>
+            <ul className="divide-y text-sm">
+              {matchesFor.items
+                .filter((it) => it.product.name.toLowerCase().includes(search.trim().toLowerCase()) || it.product.sku?.toLowerCase().includes(search.trim().toLowerCase()))
+                .map((it) => (
+                  <li key={it.id} className="flex items-center justify-between gap-3 py-2 text-gray-700">
+                    <span>{highlightText(it.product.name, search)}</span>
+                    <span className="whitespace-nowrap font-medium text-gray-900">
+                      × {it.quantity} · ৳{it.price}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </div>
+      )}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -395,15 +426,8 @@ const handlePrintInvoices = () => {
                   className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10"
                 >
                   <button
-                    onClick={handleCreateProcurement}
-                    disabled={creatingProcurement}
-                    className="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                  >
-                    {creatingProcurement ? 'Creating...' : 'Create Procurement'}
-                  </button>
-                  <button
                     onClick={handlePrintInvoices}
-                    className="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 border-t border-gray-100"
+                    className="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                   >
                     <Printer size={16} /> Print invoice
                   </button>
@@ -468,21 +492,22 @@ const handlePrintInvoices = () => {
                     </td>
                     <td className="px-4 py-3">
                       {/* Invoice number with highlight */}
-                      <div className="text-sm font-medium text-gray-900">
+                      <div className="flex items-center gap-1.5 text-sm font-medium text-gray-900">
                         {highlightText(order.invoiceNo, search)}
+                        {order.createdById && (
+                          <span title="Created by admin" className="inline-flex items-center gap-0.5 rounded bg-indigo-50 px-1 py-0.5 text-[10px] font-semibold text-indigo-700">
+                            <UserCog size={12} /> Admin
+                          </span>
+                        )}
                       </div>
-                      {/* Matching product badges below invoice */}
+                      {/* products matching the search: one small button, the list opens in a window */}
                       {matchingProducts.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {matchingProducts.map((prod, idx) => (
-                            <span
-                              key={idx}
-                              className="inline-block text-xs bg-blue-50 text-blue-800 rounded-full px-2 py-0.5"
-                            >
-                              {highlightText(prod, search)}
-                            </span>
-                          ))}
-                        </div>
+                        <button
+                          onClick={() => setMatchesFor(order)}
+                          className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800 hover:bg-blue-100"
+                        >
+                          <PackageSearch size={12} /> {matchingProducts.length} matching product{matchingProducts.length === 1 ? "" : "s"}
+                        </button>
                       )}
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600">

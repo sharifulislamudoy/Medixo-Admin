@@ -4,7 +4,6 @@
 // Every size is relative (em / %), so the "Size" buttons here and the browser's print "Scale" both make
 // the whole invoice bigger or smaller together. Nothing is a fixed pixel width.
 import { useEffect, useMemo, useRef, useState } from "react";
-import JsBarcode from "jsbarcode";
 import QRCode from "qrcode";
 
 type Line = { name: string; mrp: number; qty: number; value: number; discount: number; net: number };
@@ -28,6 +27,10 @@ type Invoice = {
     offerDiscount: number;
     bonusPercent: number;
     bonusDiscount: number;
+    /** personal order offer: personalPercent % of personalOn (sale − order offer) */
+    personalPercent?: number;
+    personalDiscount?: number;
+    personalOn?: number;
     special: number;
     round: number;
     payable: number;
@@ -41,27 +44,22 @@ const D = { timeZone: "Asia/Dhaka" } as const;
 const date = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", ...D });
 const dateTime = (d: string) =>
   `${date(d)}, ${new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true, ...D })}`;
-const PAY: Record<Invoice["paymentStatus"], string> = { DUE: "UNPAID", PARTIAL_PAID: "PARTLY PAID", PAID: "PAID" };
+const PAY: Record<Invoice["paymentStatus"], string> = { DUE: "DUE", PARTIAL_PAID: "PARTLY PAID", PAID: "PAID" };
 const SIZE_KEY = "medixo-invoice-size";
 const SIZES = [80, 90, 100, 110, 120, 135, 150];
 
+/** QR code only (a phone camera opens it directly): the shop's own page of this order */
 function Codes({ link }: { link: string }) {
-  const bar = useRef<SVGSVGElement>(null);
   const [qr, setQr] = useState("");
   useEffect(() => {
-    if (bar.current) JsBarcode(bar.current, link, { format: "CODE128", displayValue: false, margin: 0, height: 30, width: 1, lineColor: "#000" });
-    bar.current?.setAttribute("preserveAspectRatio", "none");
     QRCode.toString(link, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setQr(""));
   }, [link]);
   return (
     <div className="codes">
-      <div className="codecol">
-        <svg ref={bar} className="bar" role="img" aria-label={link} />
-        <div className="scan">Scan to see this order</div>
-      </div>
-      {qr && <span className="qr" dangerouslySetInnerHTML={{ __html: qr }} />}
+      {qr && <span className="qr" role="img" aria-label={link} dangerouslySetInnerHTML={{ __html: qr }} />}
+      <div className="scan">Scan to see this order</div>
     </div>
   );
 }
@@ -82,9 +80,26 @@ function InvoiceSheet({ inv, data }: { inv: Invoice; data: Data }) {
             <div className="company">{c.name}</div>
           </div>
           <div className="contact">
-            {c.address && <div>{c.address}</div>}
-            {(c.phone || c.email) && <div>{[c.phone && `Phone: ${c.phone}`, c.email].filter(Boolean).join("  ·  ")}</div>}
-            {c.website && <div>{c.website.replace(/^https?:\/\//, "")}</div>}
+            {c.email && (
+              <div>
+                <b>Email:</b> {c.email}
+              </div>
+            )}
+            {c.website && (
+              <div>
+                <b>Website:</b> {c.website.replace(/^https?:\/\//, "")}
+              </div>
+            )}
+            {c.phone && (
+              <div>
+                <b>Phone:</b> {c.phone}
+              </div>
+            )}
+            {c.address && (
+              <div>
+                <b>Address:</b> {c.address}
+              </div>
+            )}
           </div>
         </div>
         <div className="invmeta">
@@ -197,24 +212,47 @@ function InvoiceSheet({ inv, data }: { inv: Invoice; data: Data }) {
       </table>
 
       <section className="bottom">
+        {/* left: what the shop owed before (if anything) · right: the amount of this invoice */}
         <div className="left">
+          {due !== 0 && (
+            <div className="due">
+              <span>{due > 0 ? "Previous due" : "Advance paid"}</span>
+              <b>৳ {money(Math.abs(due))}</b>
+            </div>
+          )}
+        </div>
+        <div className="right">
           <div className="box amount">
             <div className="boxhead">Amount</div>
             <table className="kv sum">
               <tbody>
+                {/* Total value, discount and net of every product are in the table's Total row above */}
                 <tr>
-                  <th>Total value (MRP)</th>
-                  <td>{money(t.value)}</td>
-                </tr>
-                <tr>
-                  <th>Discount</th>
-                  <td>− {money(t.discount)}</td>
-                </tr>
-                <tr className="line">
-                  <th>Total</th>
+                  <th>Total (net pay)</th>
                   <td>{money(t.subTotal)}</td>
                 </tr>
-                {t.special > 0 && (
+                {/* discounts step by step: order offer → personal offer on what is left → monthly offer */}
+                {t.offerDiscount > 0 && (
+                  <tr>
+                    <th>Order discount ({t.offerPercent}%)</th>
+                    <td>− {money(t.offerDiscount)}</td>
+                  </tr>
+                )}
+                {(t.personalDiscount ?? 0) > 0 && (
+                  <tr>
+                    <th>
+                      Personal discount ({t.personalPercent}%{t.offerDiscount > 0 && t.personalOn ? ` of ${money(t.personalOn)}` : ""})
+                    </th>
+                    <td>− {money(t.personalDiscount ?? 0)}</td>
+                  </tr>
+                )}
+                {t.bonusDiscount > 0 && (
+                  <tr>
+                    <th>Monthly offer ({t.bonusPercent}%)</th>
+                    <td>− {money(t.bonusDiscount)}</td>
+                  </tr>
+                )}
+                {t.special > 0 && t.offerDiscount + (t.personalDiscount ?? 0) + t.bonusDiscount === 0 && (
                   <tr>
                     <th>Special discount{specialPct > 0 ? ` (${specialPct}%)` : ""}</th>
                     <td>− {money(t.special)}</td>
@@ -236,27 +274,15 @@ function InvoiceSheet({ inv, data }: { inv: Invoice; data: Data }) {
               </tbody>
             </table>
           </div>
-          {due !== 0 && (
-            <div className="due">
-              <span>{due > 0 ? "Previous due" : "Advance paid"}</span>
-              <b>৳ {money(Math.abs(due))}</b>
-            </div>
-          )}
-        </div>
-        <div className="right">
-          <div className="sign">
-            <div className="signline" />
-            Received by
-          </div>
-          <div className="sign">
-            <div className="signline" />
-            For {c.name}
-          </div>
         </div>
       </section>
 
+      <div className="thanks">
+        <div className="ty">Thank you!</div>
+        <div className="tysub">We are grateful for your order and your trust in {c.name}.</div>
+      </div>
       <footer className="foot">
-        <span>Thank you for your order.</span>
+        <span>Invoice #{inv.invoiceNo}</span>
         <span>Printed {dateTime(data.printedAt)}</span>
       </footer>
     </article>
@@ -370,11 +396,9 @@ html, body { background: #e5e7eb; }
 .sheet table.kv { width: 100%; border-collapse: collapse; }
 .sheet table.kv th { text-align: left; font-weight: 400; padding: .07em .6em .07em 0; white-space: nowrap; vertical-align: top; width: 1%; }
 .sheet table.kv td { padding: .07em 0; vertical-align: top; overflow-wrap: anywhere; }
-.sheet .codes { display: flex; align-items: center; gap: .45em; border: 1px solid #000; padding: .4em; }
-.sheet .codecol { display: flex; flex-direction: column; align-items: center; gap: .2em; }
-.sheet .codes .bar { width: 12em; height: 2.4em; display: block; }
-.sheet .scan { font-size: .7em; white-space: nowrap; }
-.sheet .codes .qr { width: 3.6em; height: 3.6em; flex: none; display: block; }
+.sheet .codes { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25em; padding: 0 .2em; }
+.sheet .scan { font-size: .68em; white-space: nowrap; }
+.sheet .codes .qr { width: 5.6em; height: 5.6em; flex: none; display: block; }
 .sheet .codes .qr svg { width: 100%; height: 100%; display: block; }
 .sheet table.items { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sheet table.items th, .sheet table.items td { border: 1px solid #000; padding: .25em .35em; text-align: right; }
@@ -385,15 +409,18 @@ html, body { background: #e5e7eb; }
 .sheet table.items tr { break-inside: avoid; }
 .sheet table.items tr.total td { font-weight: 700; border-top: 2px solid #000; }
 .sheet .bottom { display: flex; gap: 1em; margin-top: .7em; break-inside: avoid; align-items: stretch; }
-.sheet .bottom .left { width: 55%; display: flex; flex-direction: column; gap: .5em; }
-.sheet .bottom .right { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 1.6em; padding-bottom: .2em; }
-.sheet table.sum th { width: auto; }
+.sheet .bottom .left { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+.sheet .bottom .right { width: 55%; display: flex; flex-direction: column; }
+.sheet table.sum th { width: auto; white-space: normal; padding-right: .8em; }
 .sheet table.sum td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sheet table.sum tr.line th, .sheet table.sum tr.line td { border-top: 1px solid #000; padding-top: .2em; }
 .sheet table.sum tr.pay th, .sheet table.sum tr.pay td { border-top: 2px solid #000; padding-top: .25em; font-weight: 800; font-size: 1.15em; }
 .sheet .due { display: flex; justify-content: space-between; align-items: center; border: 2px solid #000; padding: .4em .55em; font-size: 1.15em; font-weight: 700; }
 .sheet .due b { font-size: 1.1em; }
 .sheet .sign { text-align: center; font-size: .85em; }
+.sheet .thanks { text-align: center; margin-top: 1.1em; padding-top: .6em; border-top: 1px dashed #000; break-inside: avoid; }
+.sheet .thanks .ty { font-size: 1.7em; font-weight: 800; letter-spacing: .04em; font-family: Georgia, "Times New Roman", serif; font-style: italic; }
+.sheet .thanks .tysub { font-size: .82em; margin-top: .1em; }
 .sheet .signline { border-top: 1px solid #000; margin-bottom: .2em; }
 .sheet .foot { display: flex; justify-content: space-between; margin-top: auto; padding-top: .8em; font-size: .78em; }
 @media print {

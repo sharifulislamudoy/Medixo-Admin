@@ -3,6 +3,7 @@
 // Opens from Admin > Products and from Pricing alerts; loads the product itself by id.
 
 import { useState, useEffect } from "react";
+import { PriceDriftReview, priceDriftCount } from "@/components/admin/PriceDrift";
 import { motion } from "framer-motion";
 import Modal from "@/components/ui/Modal";
 import toast from "react-hot-toast";
@@ -83,17 +84,23 @@ export default function EditProductModal({ isOpen, onClose, onSuccess, productId
     if (errs.length) return toast.error(errs[0]);
     if (belowMinimum(prices, product.analysis.minMargin) && !confirm(`Sell price is under cost + ${product.analysis.minMargin}% minimum profit. Save anyway?\n\n(It will be listed under Pricing → Needs attention.)`)) return;
 
+    const stockChanged = form.stock.trim() !== "" && Number(form.stock) !== Number(product.stock ?? 0);
+    if (stockChanged && !Number.isInteger(Number(form.stock))) return toast.error("Stock must be a whole number (it can be negative).");
+
     setLoading(true);
     const toastId = toast.loading("Saving product...");
     try {
       const res = await fetch(`/api/admin/products/${product.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, stock: form.stock === "" ? "0" : form.stock, ...priceBody(prices) }),
+        // Stock is only sent when the admin changed it, so orders placed while this form was open are not overwritten.
+        body: JSON.stringify({ ...form, stock: stockChanged ? form.stock : undefined, ...priceBody(prices) }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || d.message || "Failed to update");
       toast.success("Product saved", { id: toastId });
+      // open orders still carrying the old sell price → let the admin review them
+      if (await priceDriftCount([product.id])) setDriftFor(product.id);
       onSuccess();
       onClose();
     } catch (err) {
@@ -103,11 +110,15 @@ export default function EditProductModal({ isOpen, onClose, onSuccess, productId
     }
   };
 
+  const [driftFor, setDriftFor] = useState<string | null>(null);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   return (
+    <>
+    {driftFor && <PriceDriftReview productIds={[driftFor]} onClose={() => setDriftFor(null)} />}
     <Modal isOpen={isOpen && !!productId} onClose={onClose}>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -139,7 +150,10 @@ export default function EditProductModal({ isOpen, onClose, onSuccess, productId
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">Stock Quantity</label>
-                <input type="number" min="0" name="stock" value={form.stock} onChange={handleChange} className={inputClass} />
+                <input type="number" step="1" name="stock" value={form.stock} onChange={handleChange} className={`${inputClass} ${Number(form.stock) < 0 ? "border-red-400 text-red-700" : ""}`} />
+                {Number(form.stock) < 0 && (
+                  <p className="mt-1 text-xs text-red-600">Short by {Math.abs(Number(form.stock))}: orders already took more than you had in stock.</p>
+                )}
               </div>
             </div>
 
@@ -177,5 +191,6 @@ export default function EditProductModal({ isOpen, onClose, onSuccess, productId
         )}
       </motion.div>
     </Modal>
+    </>
   );
 }

@@ -21,7 +21,7 @@ import {
 import ImageHealthAutoCheck from "@/components/admin/ImageHealthAutoCheck";
 
 /** also: other pages that belong to this link (e.g. add / edit forms) */
-type Item = { name: string; href: string; also?: string[] };
+type Item = { name: string; href: string; also?: string[]; not?: string[] };
 type Group = { name: string; icon: LucideIcon; items: Item[] };
 type Entry = { name: string; icon: LucideIcon; href: string } | Group;
 
@@ -33,6 +33,7 @@ const NAV: Entry[] = [
     icon: Truck,
     items: [
       { name: "Orders", href: "/dashboard/admin/orders" },
+      { name: "Live map", href: "/dashboard/admin/live-map" },
       { name: "Shipment", href: "/dashboard/admin/delivery-shipment" },
       { name: "Delivery Route", href: "/dashboard/admin/delivery-route" },
       { name: "Delivery Boys", href: "/dashboard/admin/delivery-boy" },
@@ -65,7 +66,8 @@ const NAV: Entry[] = [
     name: "Buying",
     icon: ShoppingCart,
     items: [
-      { name: "Procurements", href: "/dashboard/admin/procurement" },
+      { name: "Buying", href: "/dashboard/admin/buying", not: ["/dashboard/admin/buying/history"] },
+      { name: "Buying history", href: "/dashboard/admin/buying/history", also: ["/dashboard/admin/procurement"] },
       { name: "Purchases", href: "/dashboard/admin/list-purchases", also: ["/dashboard/admin/add-purchase", "/dashboard/admin/edit-purchase"] },
       { name: "Vendors", href: "/dashboard/admin/vendors" },
     ],
@@ -83,7 +85,10 @@ const NAV: Entry[] = [
   {
     name: "Reports",
     icon: BarChart3,
-    items: [{ name: "Session analytics", href: "/dashboard/admin/reports/sessions" }],
+    items: [
+      { name: "Profit & loss", href: "/dashboard/admin/reports/profit-loss" },
+      { name: "Session analytics", href: "/dashboard/admin/reports/sessions" },
+    ],
   },
   { name: "Settings", icon: Settings, href: "/dashboard/admin/settings" },
 ];
@@ -97,7 +102,8 @@ function isActive(pathname: string | null, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-const itemActive = (pathname: string | null, i: Item) => isActive(pathname, i.href) || (i.also ?? []).some((h) => isActive(pathname, h));
+const itemActive = (pathname: string | null, i: Item) =>
+  !(i.not ?? []).some((h) => isActive(pathname, h)) && (isActive(pathname, i.href) || (i.also ?? []).some((h) => isActive(pathname, h)));
 
 const groupOf = (pathname: string | null) =>
   NAV.find((e) => isGroup(e) && e.items.some((i) => itemActive(pathname, i)))?.name ?? null;

@@ -56,6 +56,7 @@ interface Invoice {
   offerMin: number;
   offerDiscount: number;
   bonusDiscount: number;
+  personalDiscount?: number;
   extraDiscount: number;
   discount: number;
   total: number;
@@ -343,6 +344,7 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
               {inv.ourSide > 0 && <Row label="Not found / missing / our-mistake returns" value={`−${taka(inv.ourSide)}`} />}
               {inv.customerReturns > 0 && <Row label="Customer returns" value={`−${taka(inv.customerReturns)}`} />}
               {inv.offerDiscount > 0 && <Row label="Offer" value={`−${taka(inv.offerDiscount)}`} />}
+              {(inv.personalDiscount ?? 0) > 0 && <Row label="Personal offer (after the offer)" value={`−${taka(inv.personalDiscount ?? 0)}`} />}
               {inv.bonusDiscount > 0 && <Row label="Monthly offer" value={`−${taka(inv.bonusDiscount)}`} />}
               {inv.extraDiscount > 0 && <Row label="Personal product offer" value={`−${taka(inv.extraDiscount)}`} />}
               {preview!.before.offerApplies && !inv.offerApplies && (
