@@ -10,8 +10,9 @@ import {
 } from "lucide-react";
 import DuplicateReview, { type ReviewGroup } from "@/components/admin/DuplicateReview";
 import { useLive } from "@/lib/live";
+import ForecastPanel from "@/components/admin/buying/ForecastPanel";
 
-type Offer = { id: string; vendorName: string; quantity: number; allocated: number; rate: number; createdAt: string };
+type Offer = { id: string; vendorName: string; quantity: number; allocated: number; rate: number; createdAt: string; extra?: boolean };
 type Line = {
   id: string;
   productId: string;
@@ -33,6 +34,7 @@ type Line = {
   breakEvenPrice: number | null;
   expectedCost: number | null;
   bestRate: number | null;
+  pendingForecasts: number;
   offers: Offer[];
 };
 type List = {
@@ -48,11 +50,11 @@ type Data = { list: List | null; pendingOrders: number; lastMinutes: number | nu
 
 const money = (n: number | null | undefined) => (n == null ? "—" : `৳${n.toFixed(2)}`);
 const paisa = (n: number) => Math.round(n * 100);
-// green = at or below expected cost, amber = less profit, red = loss / above MRP / typo-like
+// green = at or below expected cost, amber = less profit, red = loss (above break-even) or above MRP
 function tone(l: Pick<Line, "maxRate" | "breakEvenPrice" | "expectedCost" | "mrp">) {
   const r = paisa(l.maxRate);
   if (l.breakEvenPrice != null && r > paisa(l.breakEvenPrice)) return "border-red-500 bg-red-50 text-red-700";
-  if (l.mrp && (r > paisa(l.mrp) || r * 2 < paisa(l.mrp))) return "border-red-500 bg-red-50 text-red-700";
+  if (l.mrp && r > paisa(l.mrp)) return "border-red-500 bg-red-50 text-red-700";
   if (l.expectedCost != null && r > paisa(l.expectedCost)) return "border-amber-400 bg-amber-50 text-amber-800";
   return "border-green-500 bg-green-50 text-green-800";
 }
@@ -87,10 +89,14 @@ export default function BuyingPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [review, setReview] = useState<{ cutoff: string; groups: ReviewGroup[]; then: "/start" | "/add-orders" } | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [version, setVersion] = useState(0); // bumps on every reload (forecast tab reloads with it)
 
   const load = useCallback(async () => {
     const r = await fetch("/api/admin/buying", { cache: "no-store" });
-    if (r.ok) setData(await r.json());
+    if (r.ok) {
+      setData(await r.json());
+      setVersion((v) => v + 1);
+    }
   }, []);
   useEffect(() => {
     void load();
@@ -167,7 +173,7 @@ export default function BuyingPage() {
       {!data.list ? (
         <StartCard data={data} busy={busy} onStart={() => run("/start")} />
       ) : (
-        <ListView list={data.list} data={data} now={now} busy={busy} setBusy={setBusy} reload={load} addOrders={() => run("/add-orders")} />
+        <ListView list={data.list} data={data} now={now} busy={busy} setBusy={setBusy} reload={load} addOrders={() => run("/add-orders")} version={version} />
       )}
 
       {review && (
@@ -217,12 +223,14 @@ function StartCard({ data, busy, onStart }: { data: Data; busy: string | null; o
 }
 
 function ListView({
-  list, data, now, busy, setBusy, reload, addOrders,
+  list, data, now, busy, setBusy, reload, addOrders, version,
 }: {
   list: List; data: Data; now: number; busy: string | null;
-  setBusy: (s: string | null) => void; reload: () => Promise<void>; addOrders: () => void;
+  setBusy: (s: string | null) => void; reload: () => Promise<void>; addOrders: () => void; version: number;
 }) {
   const draft = list.state === "DRAFT";
+  const [tab, setTab] = useState<"lines" | "forecasts">("lines");
+  const pendingForecasts = list.items.reduce((s, l) => s + (l.pendingForecasts ?? 0), 0);
   const [search, setSearch] = useState("");
   const [hideZero, setHideZero] = useState(true);
   const [onlyOpen, setOnlyOpen] = useState(false);
@@ -408,6 +416,21 @@ function ListView({
         ))}
       </div>
 
+      {/* Lines | Forecasts */}
+      {!draft && (
+        <div className="flex w-fit rounded-lg bg-gray-100 p-0.5 text-sm">
+          <button onClick={() => setTab("lines")} className={`rounded-md px-4 py-1.5 ${tab === "lines" ? "bg-white font-medium text-[#0F9D8F] shadow-sm" : "text-gray-600"}`}>
+            Products
+          </button>
+          <button onClick={() => setTab("forecasts")} className={`flex items-center gap-1.5 rounded-md px-4 py-1.5 ${tab === "forecasts" ? "bg-white font-medium text-[#0F9D8F] shadow-sm" : "text-gray-600"}`}>
+            Forecasts {pendingForecasts > 0 && <span className="rounded-full bg-amber-500 px-1.5 text-xs text-white">{pendingForecasts}</span>}
+          </button>
+        </div>
+      )}
+      {!draft && tab === "forecasts" ? (
+        <ForecastPanel listId={list.id} version={version} onChange={() => void reload()} />
+      ) : (
+      <>
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[240px] flex-1">
@@ -431,7 +454,7 @@ function ListView({
       </div>
       <p className="text-xs text-gray-500">
         Max rate colour: <b className="text-green-700">green</b> = at or below expected cost · <b className="text-amber-700">amber</b> = less profit ·{" "}
-        <b className="text-red-700">red</b> = above break-even (loss), above MRP or under half of MRP.
+        <b className="text-red-700">red</b> = above break-even (loss) or above MRP.
         {!draft && " While open the max rate can only be raised."}
       </p>
 
@@ -468,6 +491,8 @@ function ListView({
         </table>
         {!rows.length && <p className="py-10 text-center text-sm text-gray-500">No products match.</p>}
       </div>
+      </>
+      )}
     </div>
   );
 }
@@ -609,7 +634,10 @@ function Row({ l, draft, reload }: { l: Line; draft: boolean; reload: () => Prom
                   {l.offers.map((o, i) => (
                     <tr key={o.id} className={o.allocated ? "" : "text-gray-400"}>
                       <td className="py-1.5">{i + 1}</td>
-                      <td className="font-medium">{o.vendorName}</td>
+                      <td className="font-medium">
+                        {o.vendorName}
+                        {o.extra && <span className="ml-1 rounded bg-teal-50 px-1 text-[10px] text-teal-700">extra (forecast)</span>}
+                      </td>
                       <td>{money(o.rate)}</td>
                       <td>{o.quantity}</td>
                       <td className={o.allocated ? "font-semibold text-green-700" : ""}>{o.allocated}</td>

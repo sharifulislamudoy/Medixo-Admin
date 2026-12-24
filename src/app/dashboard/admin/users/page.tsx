@@ -1,7 +1,7 @@
-import { view } from "@/lib/server";
+import { api, view } from "@/lib/server";
 import { getServerSession } from "@/lib/server";
 import { redirect } from "next/navigation";
-import UsersTable from "@/components/UsersTable";
+import UsersTable, { type Supplier } from "@/components/UsersTable";
 
 export default async function AdminUsersPage() {
   const session = await getServerSession();
@@ -19,15 +19,20 @@ export default async function AdminUsersPage() {
     );
   }
 
-  const users = await view("dashboard-admin-users-user-findMany");
+  // shops, delivery men, admins (accounts) + suppliers (vendors: they sign in on /supplier with an email code)
+  const [users, { suppliers }] = await Promise.all([
+    view("dashboard-admin-users-user-findMany"),
+    api<{ suppliers: Supplier[] }>("admin/vendors"),
+  ]);
 
   return (
     <div>
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-800">User Management</h1>
-        <p className="text-gray-500 mt-1">View and manage all registered users</p>
+        <p className="text-gray-500 mt-1">Shops, delivery men, admins and suppliers in one place</p>
       </div>
       <UsersTable
+        suppliers={suppliers}
         users={users.map((u) => ({
           ...u,
           createdAt: u.createdAt.toISOString(),

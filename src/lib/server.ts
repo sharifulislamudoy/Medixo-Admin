@@ -28,3 +28,7 @@ export async function isRateChecker({totalOrders,totalPageViews,topPages}:{total
   if(!r.ok) throw new Error("Unable to load activity assessment");
   return await r.json() as boolean;
 }
+/** Any admin GET endpoint as JSON (signed in as the current admin). */
+export async function api<T>(path:string):Promise<T>{
+  return (await read(path)).json() as Promise<T>;
+}

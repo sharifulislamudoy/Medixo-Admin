@@ -8,8 +8,12 @@ type Profile = {
   shopName: string | null;
   address: string | null;
   bankName: string | null;
+  bankBranch?: string | null;
+  routingNumber?: string | null;
   accountName: string | null;
   accountNumber: string | null;
+  mobileBankingType?: string | null;
+  mobileBankingNumber?: string | null;
 };
 type Entry = {
   id: string;
@@ -38,12 +42,16 @@ const metrics = [
 const fields = [
   ["name", "Supplier name"],
   ["address", "Address"],
-  ["bankName", "Bank and branch"],
+  ["bankName", "Bank"],
+  ["bankBranch", "Branch"],
   ["accountName", "Account holder"],
   ["accountNumber", "Account number"],
+  ["routingNumber", "Routing number"],
+  ["mobileBankingType", "Mobile banking"],
+  ["mobileBankingNumber", "Mobile banking number"],
 ] as const;
-const input = "mt-1 block w-full rounded border p-2";
-const button = "rounded bg-teal-800 px-4 py-2 text-white disabled:opacity-50";
+const input = "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 outline-none focus:border-[#0F9D8F]";
+const button = "rounded-lg bg-gradient-to-r from-[#156A98] to-[#0F9D8F] px-4 py-2 text-sm font-medium text-white shadow-sm disabled:opacity-50";
 
 export default function SupplierStatement({
   url,
@@ -142,7 +150,7 @@ export default function SupplierStatement({
             {data.history.length === 0 ? (
               <p className="text-slate-500">No transactions yet.</p>
             ) : (
-              <ul className="max-h-64 divide-y overflow-y-auto">
+              <ul className="max-h-64 divide-y divide-slate-100 overflow-y-auto">
                 {data.history.map((e) => (
                   <li key={e.id} className="flex justify-between gap-3 py-1.5">
                     <span className="min-w-0">
@@ -166,101 +174,57 @@ export default function SupplierStatement({
     );
   }
 
+  // Admin view (Vendors > supplier): statement first, then record a payment, then the history.
   return (
-    <section className="space-y-4 rounded-xl border bg-white p-4">
-      <h2 className="text-xl font-semibold">
-        {data.vendor.name} · Procurement statement
-      </h2>
-      <div className="grid gap-2 sm:grid-cols-3">
+    <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold text-gray-800">
+          {data.vendor.name} <span className="font-normal text-gray-400">· Procurement statement</span>
+        </h2>
+        <p className="text-xs text-gray-500">Dates follow Asia/Dhaka. Payments settle the oldest outstanding supply first.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {metrics.map(([key, label]) => (
-          <div className="rounded bg-slate-50 p-3" key={key}>
-            <p>{label}</p>
-            <strong>৳{data[key]}</strong>
+          <div className={`rounded-lg px-3 py-2.5 ${key === "due" ? "bg-teal-50" : "bg-gray-50"}`} key={key}>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500">{label}</p>
+            <p className={`text-lg font-semibold ${key === "due" ? "text-teal-800" : "text-gray-800"}`}>৳{data[key]}</p>
           </div>
         ))}
       </div>
-      <p className="text-sm">
-        Dates follow Asia/Dhaka. Payments settle the oldest outstanding supply
-        first.
-      </p>
-      {message && <p role="status">{message}</p>}
-      {manage ? (
-        <>
-          <details>
-            <summary>Edit supplier and bank details</summary>
-            <form
-              className="grid gap-3 py-3 sm:grid-cols-2"
-              onSubmit={(e) => submit(e, false)}
-            >
-              {fields.map(([k, label]) => (
-                <label key={k}>
-                  {label}
-                  <input
-                    className={input}
-                    name={k}
-                    required={k === "name"}
-                    defaultValue={data.vendor[k] || ""}
-                  />
-                </label>
-              ))}
-              <button className={button} disabled={busy}>
-                Save profile
-              </button>
-            </form>
-          </details>
-          <form
-            className="grid gap-3 rounded border p-3 sm:grid-cols-2"
-            onSubmit={(e) => submit(e, true)}
-          >
-            <label>
-              Payment made (৳)
-              <input
-                className={input}
-                name="amount"
-                type="number"
-                step=".01"
-                min=".01"
-                max={data.due}
-                required
-              />
-            </label>
-            <label>
-              Payment reference / note
-              <input className={input} name="note" maxLength={500} />
-            </label>
-            <button className={button} disabled={busy || Number(data.due) <= 0}>
-              Record payment
-            </button>
-          </form>
-        </>
-      ) : (
-        <details>
-          <summary>Supplier and bank details</summary>
-          {fields.map(([k, label]) => (
-            <p key={k}>
-              {label} · {data.vendor[k] || "—"}
-            </p>
-          ))}
-        </details>
+      {message && (
+        <p role="status" className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">
+          {message}
+        </p>
       )}
-      <details open={manage}>
-        <summary>Recent receipts and payments (latest 100)</summary>
-        {data.history.length === 0 && <p>No transactions yet.</p>}
-        <ul className="divide-y">
+      <form className="grid items-end gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-[1fr_2fr_auto]" onSubmit={(e) => submit(e, true)}>
+        <label className="text-sm font-medium text-gray-700">
+          Payment made (৳)
+          <input className={input} name="amount" type="number" step=".01" min=".01" max={data.due} required />
+        </label>
+        <label className="text-sm font-medium text-gray-700">
+          Payment reference / note
+          <input className={input} name="note" maxLength={500} placeholder="e.g. DBBL transfer ref 12345" />
+        </label>
+        <button className={button} disabled={busy || Number(data.due) <= 0}>
+          Record payment
+        </button>
+      </form>
+      <details open className="rounded-lg border border-gray-200">
+        <summary className="cursor-pointer select-none px-3 py-2.5 text-sm font-medium text-gray-700">Recent receipts and payments (latest 100)</summary>
+        {data.history.length === 0 && <p className="px-3 pb-3 text-sm text-gray-500">No transactions yet.</p>}
+        <ul className="max-h-[28rem] divide-y divide-gray-100 overflow-y-auto border-t border-gray-100">
           {data.history.map((e) => (
-            <li key={e.id} className="py-2">
-              <time>
-                {new Date(e.createdAt).toLocaleString("en-GB", {
-                  timeZone: "Asia/Dhaka",
-                })}
-              </time>
-              <p>
-                {e.offer
-                  ? `Received · ${e.offer.item.snapshotName} · ${e.quantity} ${e.offer.item.unit} × ৳${e.offer.rate}`
-                  : "Payment"}{" "}
-                · ৳{e.amount}
-              </p>
-              {e.note && <p>{e.note}</p>}
+            <li key={e.id} className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
+              <span className="min-w-0">
+                <span className="block text-gray-700">
+                  {e.offer
+                    ? `Received · ${e.offer.item.snapshotName} · ${e.quantity} ${e.offer.item.unit} × ৳${e.offer.rate}`
+                    : "Payment"}
+                </span>
+                {e.note && <span className="block text-xs text-gray-500">{e.note}</span>}
+                <time className="text-xs text-gray-400">{new Date(e.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })}</time>
+              </span>
+              <span className={`shrink-0 font-semibold ${e.offer ? "text-gray-800" : "text-green-700"}`}>৳{e.amount}</span>
             </li>
           ))}
         </ul>

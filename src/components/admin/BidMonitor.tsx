@@ -1,4 +1,5 @@
 "use client";
+import ForecastPanel from "@/components/admin/buying/ForecastPanel";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -193,6 +194,15 @@ export default function BidMonitor({ id }: { id: string }) {
         </p>
       </div>
 
+      {board.state === "CLOSED" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span>Each supplier&apos;s invoice (pending until the goods are checked) is on the Supplier invoices page.</span>
+          <Link href="/dashboard/admin/buying/invoices" className="font-medium text-[#156A98] hover:underline">
+            Open supplier invoices →
+          </Link>
+        </div>
+      )}
+
       {/* Summary */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
         {[
@@ -216,6 +226,14 @@ export default function BidMonitor({ id }: { id: string }) {
       </div>
 
       <SessionReport id={id} />
+
+      {/* extra boxes suppliers offered (can still be accepted after closing, until goods are checked) */}
+      <details className="rounded-xl border border-gray-200 bg-white" open={false}>
+        <summary className="cursor-pointer px-6 py-4 font-semibold text-gray-800">Forecasts (extra boxes offered)</summary>
+        <div className="px-4 pb-4">
+          <ForecastPanel listId={id} version={0} onChange={() => void refresh()} />
+        </div>
+      </details>
 
       {/* Items */}
       {board.items.map((row) => {

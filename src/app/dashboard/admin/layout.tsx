@@ -41,14 +41,15 @@ const NAV: Entry[] = [
     ],
   },
   {
-    name: "Customers",
+    // everyone first (shops, delivery men, admins, suppliers), then shop-by-shop work in the order it happens
+    name: "User Management",
     icon: Users,
     items: [
+      { name: "All users", href: "/dashboard/admin/users" },
       { name: "Customers", href: "/dashboard/admin/customers" },
       { name: "Dues", href: "/dashboard/admin/dues" },
       { name: "Personal offers", href: "/dashboard/admin/offers" },
-      { name: "Customer Reviews", href: "/dashboard/admin/reviews" },
-      { name: "Users", href: "/dashboard/admin/users" },
+      { name: "Customer reviews", href: "/dashboard/admin/reviews" },
       { name: "Activities", href: "/dashboard/admin/user-activities" },
     ],
   },
@@ -66,7 +67,8 @@ const NAV: Entry[] = [
     name: "Buying",
     icon: ShoppingCart,
     items: [
-      { name: "Buying", href: "/dashboard/admin/buying", not: ["/dashboard/admin/buying/history"] },
+      { name: "Buying", href: "/dashboard/admin/buying", not: ["/dashboard/admin/buying/history", "/dashboard/admin/buying/invoices"] },
+      { name: "Supplier invoices", href: "/dashboard/admin/buying/invoices" },
       { name: "Buying history", href: "/dashboard/admin/buying/history", also: ["/dashboard/admin/procurement"] },
       { name: "Purchases", href: "/dashboard/admin/list-purchases", also: ["/dashboard/admin/add-purchase", "/dashboard/admin/edit-purchase"] },
       { name: "Vendors", href: "/dashboard/admin/vendors" },
@@ -196,13 +198,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     NAV.flatMap((e) => (isGroup(e) ? e.items : [{ name: e.name, href: e.href }])).find((i) => itemActive(pathname, i))?.name ?? "Menu";
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-gray-50 flex flex-col print:min-h-0 print:bg-white">
       <ImageHealthAutoCheck />
       {/* Top gradient bar */}
-      <div className="h-1 w-full bg-gradient-to-r from-[#156A98] via-[#0F9D8F] to-[#156A98]" />
+      <div className="h-1 w-full bg-gradient-to-r from-[#156A98] via-[#0F9D8F] to-[#156A98] print:hidden" />
 
       <div className="flex flex-col md:flex-row flex-1">
-        <aside className="w-full md:w-1/6 md:min-w-[14rem] bg-white shadow-lg p-4 md:p-5 md:sticky md:top-0 md:h-screen md:overflow-y-auto">
+        <aside className="print:hidden w-full md:w-1/6 md:min-w-[14rem] bg-white shadow-lg p-4 md:p-5 md:sticky md:top-0 md:h-screen md:overflow-y-auto">
           <div className="flex items-center justify-between md:mb-6 md:block">
             <div>
               <Link href="/">
@@ -232,7 +234,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           )}
         </aside>
 
-        <main className="w-full md:w-5/6 p-4 md:p-8">
+        <main className="w-full md:w-5/6 p-4 md:p-8 print:w-full print:p-0">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             {children}
           </motion.div>

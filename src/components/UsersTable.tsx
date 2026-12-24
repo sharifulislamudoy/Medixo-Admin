@@ -1,7 +1,8 @@
 "use client";
 import CustomerDeliveryCode from "./CustomerDeliveryCode";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
 import StatusActionButton from "@/components/StatusActionButton";
 
 type User = {
@@ -11,17 +12,50 @@ type User = {
   phone: string;
   address: string;
   shopName: string | null;
-  role: "ADMIN" | "SHOP_OWNER" | "DELIVERY_BOY";
-  status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
+  role: "ADMIN" | "SHOP_OWNER" | "DELIVERY_BOY" | "SUPPLIER";
+  /** suppliers have no account status (they sign in with an email code) */
+  status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED" | null;
   vehicle?: string | null;
-  createdAt: string;
+  createdAt: string | null;
+  /** supplier: e-mail that can open the supplier link */
+  bidEmail?: string | null;
   deliveryCode?: { id: string; code: string } | null;
   bankAccountNumber?: string | null;
   bankBranch?: string | null;
   accountHolderName?: string | null;
 };
 
-type Props = { users: User[] };
+/** A vendor from Buying > Vendors (GET admin/vendors) */
+export type Supplier = {
+  id: string;
+  name: string;
+  shopName: string | null;
+  email: string | null;
+  phone: string | null;
+  bidEmail: string | null;
+  address: string | null;
+  bankName: string | null;
+  accountName: string | null;
+  accountNumber: string | null;
+};
+
+type Props = { users: User[]; suppliers?: Supplier[] };
+
+const asUser = (v: Supplier): User => ({
+  id: "vendor-" + v.id,
+  name: v.name,
+  email: v.email || v.bidEmail || "",
+  phone: v.phone || "",
+  address: v.address || "",
+  shopName: v.shopName,
+  role: "SUPPLIER",
+  status: null,
+  createdAt: null,
+  bidEmail: v.bidEmail,
+  bankAccountNumber: v.accountNumber,
+  bankBranch: v.bankName,
+  accountHolderName: v.accountName,
+});
 
 type FilterValue =
   | { type: "status"; value: User["status"] }
@@ -42,9 +76,11 @@ const TABS: TabItem[] = [
   { label: "Shop Owner", filter: { type: "role", value: "SHOP_OWNER" } },
   { label: "Delivery Boy", filter: { type: "role", value: "DELIVERY_BOY" } },
   { label: "Admin", filter: { type: "role", value: "ADMIN" } },
+  { label: "Supplier", filter: { type: "role", value: "SUPPLIER" } },
 ];
 
-const formatDate = (isoString: string) => {
+const formatDate = (isoString: string | null) => {
+  if (!isoString) return "—";
   return new Date(isoString).toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
@@ -54,7 +90,8 @@ const formatDate = (isoString: string) => {
   });
 };
 
-export default function UsersTable({ users }: Props) {
+export default function UsersTable({ users: accounts, suppliers = [] }: Props) {
+  const users = useMemo(() => [...accounts, ...suppliers.map(asUser)], [accounts, suppliers]);
   const [currentFilter, setCurrentFilter] = useState<FilterValue>(null);
 
   const filteredUsers = users.filter((user) => {
@@ -75,7 +112,7 @@ export default function UsersTable({ users }: Props) {
     }
   };
 
-  const statusBadge: Record<User["status"], string> = {
+  const statusBadge: Record<NonNullable<User["status"]>, string> = {
     APPROVED: "bg-green-100 text-green-800",
     PENDING: "bg-yellow-100 text-yellow-800",
     REJECTED: "bg-red-100 text-red-800",
@@ -86,6 +123,7 @@ export default function UsersTable({ users }: Props) {
     ADMIN: "bg-purple-100 text-purple-800",
     SHOP_OWNER: "bg-blue-100 text-blue-800",
     DELIVERY_BOY: "bg-orange-100 text-orange-800",
+    SUPPLIER: "bg-teal-100 text-teal-800",
   };
 
   type Column = {
@@ -129,15 +167,18 @@ export default function UsersTable({ users }: Props) {
     const statusCol: Column = {
       key: "status",
       header: "Status",
-      render: (user) => (
-        <span
-          className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-            statusBadge[user.status]
-          }`}
-        >
-          {user.status}
-        </span>
-      ),
+      render: (user) =>
+        user.status ? (
+          <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${statusBadge[user.status]}`}>{user.status}</span>
+        ) : (
+          // supplier: can he open the supplier link?
+          <span
+            className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${user.bidEmail ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600"}`}
+            title={user.bidEmail ? "Signs in on /supplier with " + user.bidEmail : "No supplier-link access yet (set it in Vendors)"}
+          >
+            {user.bidEmail ? "LINK ACCESS" : "NO LINK ACCESS"}
+          </span>
+        ),
     };
     const registeredCol: Column = {
       key: "registered",
@@ -150,16 +191,21 @@ export default function UsersTable({ users }: Props) {
       key: "actions",
       header: "Actions",
       align: "right",
-      render: (user) => (
+      render: (user) =>
+        user.role === "SUPPLIER" ? (
+          <Link href="/dashboard/admin/vendors" className="text-sm font-medium text-[#156A98] hover:underline">
+            Manage in Vendors
+          </Link>
+        ) : (
         <StatusActionButton
           userId={user.id}
-          currentStatus={user.status}
+          currentStatus={user.status ?? "PENDING"}
           userRole={user.role}
           currentDeliveryCodeId={user.deliveryCode?.id}
           userName={user.name}
           userPhone={user.phone}
         />
-      ),
+        ),
     };
 
     const addressCol: Column = {
@@ -194,7 +240,7 @@ export default function UsersTable({ users }: Props) {
       header: "Delivery Code",
       render: (user) => (
         <div className="text-sm text-gray-700">
-          {user.role === "ADMIN" ? <span className="text-gray-400">—</span> : user.role === "SHOP_OWNER" ? <CustomerDeliveryCode userId={user.id} current={user.deliveryCode ?? null}/> : user.deliveryCode?.code ?? <span className="text-gray-400 italic">Not assigned</span>}
+          {user.role === "ADMIN" || user.role === "SUPPLIER" ? <span className="text-gray-400">—</span> : user.role === "SHOP_OWNER" ? <CustomerDeliveryCode userId={user.id} current={user.deliveryCode ?? null}/> : user.deliveryCode?.code ?? <span className="text-gray-400 italic">Not assigned</span>}
         </div>
       ),
     };
@@ -206,7 +252,7 @@ export default function UsersTable({ users }: Props) {
       render: (user) => (
         <div className="text-xs text-gray-700 space-y-0.5">
           <div><span className="font-medium">Account:</span> {user.bankAccountNumber || '—'}</div>
-          <div><span className="font-medium">Branch:</span> {user.bankBranch || '—'}</div>
+          <div><span className="font-medium">Bank:</span> {user.bankBranch || '—'}</div>
           <div><span className="font-medium">Holder:</span> {user.accountHolderName || '—'}</div>
         </div>
       ),
@@ -253,6 +299,8 @@ export default function UsersTable({ users }: Props) {
           actionsCol,
         ];
 
+      case "SUPPLIER":
+        return [nameCol, shopNameCol, emailCol, phoneCol, addressCol, bankDetailsCol, statusCol, actionsCol];
       case "ADMIN":
         return [
           nameCol,
