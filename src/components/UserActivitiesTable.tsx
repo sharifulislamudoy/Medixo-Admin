@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import VisitHistory from "@/components/admin/VisitHistory";
+import { shopPageName } from "@/lib/shop-pages";
 
 type Session = {
   start: Date;
@@ -48,7 +49,7 @@ const roleBadge: Record<string, string> = {
 
 export default function UserActivitiesTable({ data }: Props) {
   const [selectedUser, setSelectedUser] = useState<Activity | null>(null);
-  const [modalMode, setModalMode] = useState<"sessions" | "daily">("daily");
+  const [modalMode, setModalMode] = useState<"sessions" | "daily" | "visits">("daily");
 
   const formatCurrency = (amount: number) =>
     new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT" }).format(amount);
@@ -66,26 +67,12 @@ export default function UserActivitiesTable({ data }: Props) {
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   };
 
-  const openModal = (user: Activity, mode: "daily" | "sessions") => {
+  const openModal = (user: Activity, mode: "daily" | "sessions" | "visits") => {
     setSelectedUser(user);
     setModalMode(mode);
   };
 
   const closeModal = () => setSelectedUser(null);
-
-  const renderRoutes = (routes: string) => {
-    if (routes === "—") return "—";
-    const firstRoute = routes.split(",")[0].trim();
-    return (
-      <Link
-        href={firstRoute}
-        className="text-[#156A98] hover:underline"
-        target="_blank"
-      >
-        {firstRoute}
-      </Link>
-    );
-  };
 
   return (
     <>
@@ -127,7 +114,7 @@ export default function UserActivitiesTable({ data }: Props) {
                     {item.todayActiveMinutes} min
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-700 truncate max-w-[120px]">
-                    {renderRoutes(item.mostVisitedPage)}
+                    {shopPageName(item.mostVisitedPage)}
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-gray-700">
                     {item.totalOrders}
@@ -137,7 +124,7 @@ export default function UserActivitiesTable({ data }: Props) {
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap text-right">
                     <button
-                      onClick={() => openModal(item, "daily")}
+                      onClick={() => openModal(item, "visits")}
                       className="text-sm font-medium text-[#156A98] hover:underline"
                     >
                       View All
@@ -159,7 +146,7 @@ export default function UserActivitiesTable({ data }: Props) {
 
       {/* Modals with Framer Motion */}
       <AnimatePresence>
-        {selectedUser && modalMode === "daily" && (
+        {selectedUser && modalMode !== "sessions" && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -190,25 +177,48 @@ export default function UserActivitiesTable({ data }: Props) {
                   </button>
                 </div>
 
-                <h4 className="font-semibold text-gray-800 mb-3">
-                  Daily Activity ({selectedUser.dailyActivity.length} days)
-                </h4>
-                {selectedUser.dailyActivity.length === 0 ? (
-                  <p className="text-sm text-gray-500">No recorded activity.</p>
+                <div className="mb-4 flex border-b border-gray-200">
+                  {([["visits", "Products & pages"], ["daily", "Daily activity"]] as const).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      onClick={() => setModalMode(mode)}
+                      aria-pressed={modalMode === mode}
+                      className={`border-b-2 px-3 py-2 text-sm font-medium ${
+                        modalMode === mode
+                          ? "border-[#156A98] text-[#156A98]"
+                          : "border-transparent text-gray-500 hover:text-gray-800"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {modalMode === "visits" ? (
+                  <VisitHistory userId={selectedUser.user.id} />
                 ) : (
-                  <div className="space-y-2">
-                    {selectedUser.dailyActivity.map((day) => (
-                      <div key={day.date} className="flex justify-between items-center border-b pb-2">
-                        <span className="text-sm font-medium text-gray-700">
-                          {formatDate(day.date)}
-                        </span>
-                        <div className="flex gap-6 text-sm text-gray-600">
-                          <span>📄 {day.pagesCount} pages</span>
-                          <span>⏱️ {day.activeMinutes} min</span>
-                        </div>
+                  <>
+                    <h4 className="font-semibold text-gray-800 mb-3">
+                      Daily Activity ({selectedUser.dailyActivity.length} days)
+                    </h4>
+                    {selectedUser.dailyActivity.length === 0 ? (
+                      <p className="text-sm text-gray-500">No recorded activity.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {selectedUser.dailyActivity.map((day) => (
+                          <div key={day.date} className="flex justify-between items-center border-b pb-2">
+                            <span className="text-sm font-medium text-gray-700">
+                              {formatDate(day.date)}
+                            </span>
+                            <div className="flex gap-6 text-sm text-gray-600">
+                              <span>📄 {day.pagesCount} pages</span>
+                              <span>⏱️ {day.activeMinutes} min</span>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    )}
+                  </>
                 )}
                 <button
                   onClick={closeModal}

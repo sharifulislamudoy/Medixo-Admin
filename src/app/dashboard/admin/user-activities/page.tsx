@@ -5,6 +5,7 @@ import { getServerSession } from "@/lib/server";
 import { redirect } from "next/navigation";
 import { isRateChecker } from "@/lib/server";
 import UserActivitiesTable from "@/components/UserActivitiesTable";
+import ActivityTabs from "@/components/admin/ActivityTabs";
 
 export default async function AdminUserActivitiesPage() {
   const session = await getServerSession();
@@ -153,10 +154,12 @@ export default async function AdminUserActivitiesPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-800">User Activities</h1>
         <p className="text-gray-500 mt-1">
-          Today's activity summary for shop owners. Rate checkers are flagged in red.
+          Today's activity for shop owners, and every product and page they have visited. Rate checkers are flagged in red.
         </p>
       </div>
-      <UserActivitiesTable data={userActivities} />
+      <ActivityTabs>
+        <UserActivitiesTable data={userActivities} />
+      </ActivityTabs>
     </div>
   );
 }
