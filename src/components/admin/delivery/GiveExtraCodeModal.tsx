@@ -16,6 +16,7 @@ type Order = {
   id: string;
   invoiceNo: string;
   status: "PROCESSING" | "SHIPPED";
+  deliverySlot: "MORNING" | "EVENING" | null;
   totalAmount: number;
   customerName: string;
   customerShopName: string | null;
@@ -126,7 +127,7 @@ function Form({ riderId: initial, riders, codes, onClose, onDone }: Props) {
           {!orders ? (
             <p className="py-8 text-center text-sm text-gray-500">Loading deliveries…</p>
           ) : orders.length === 0 ? (
-            <p className="py-8 text-center text-sm text-gray-500">No deliveries left under this code.</p>
+            <p className="py-8 text-center text-sm text-gray-500">No deliveries left today under this code.</p>
           ) : (
             <>
               <label className="flex cursor-pointer items-center gap-3 border-b border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-700">
@@ -142,7 +143,7 @@ function Form({ riderId: initial, riders, codes, onClose, onDone }: Props) {
                         <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#0F9D8F]" disabled={his} checked={his || picked.has(o.id)} onChange={() => toggle(o.id)} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium text-gray-800">{o.customerShopName || o.customerName}</span>
-                          <span className="block text-xs text-gray-500">#{o.invoiceNo} · {o.items} item(s) · {o.status === "SHIPPED" ? "out for delivery" : "not dispatched yet"}</span>
+                          <span className="block text-xs text-gray-500">#{o.invoiceNo} · {o.items} item(s) · {o.deliverySlot ? `${o.deliverySlot === "MORNING" ? "Morning" : "Evening"} · ` : ""}{o.status === "SHIPPED" ? "out for delivery" : "not dispatched yet"}</span>
                           <span className="block truncate text-xs text-gray-500">{o.customerAddress}</span>
                           <span className="block text-xs text-gray-500">Now with: {his ? "already given" : o.rider?.name ?? "nobody"}</span>
                         </span>
