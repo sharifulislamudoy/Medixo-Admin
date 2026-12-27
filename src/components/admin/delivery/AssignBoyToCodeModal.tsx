@@ -107,7 +107,7 @@ export default function AssignBoyToCodeModal({
             No delivery boys found.
           </div>
         ) : (
-          <div className="space-y-2 max-h-80 overflow-y-auto border rounded-lg py-3">
+          <div className="space-y-2 max-h-80 overflow-y-auto border border-gray-200 rounded-lg py-3">
             {boys.map((boy) => (
               <label
                 key={boy.id}
