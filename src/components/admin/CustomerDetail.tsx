@@ -7,6 +7,7 @@ import { Trash2, X } from "lucide-react";
 import ReceivePayment from "@/components/admin/ReceivePayment";
 import MoneyStatement from "@/components/admin/MoneyStatement";
 import OfferForm from "@/components/admin/OfferForm";
+import CustomerMarketerCard from "@/components/admin/CustomerMarketerCard";
 import ShopLocationCard from "@/components/admin/ShopLocationCard";
 import { TierBadge } from "@/lib/tiers";
 
@@ -163,6 +164,8 @@ export default function CustomerDetail({ id, onClose, onChanged }: { id: string 
                 </div>
               )}
             </section>
+
+            <CustomerMarketerCard userId={d.user.id} />
 
             <ShopLocationCard userId={d.user.id} address={d.user.address} />
 

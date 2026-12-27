@@ -47,6 +47,7 @@ const NAV: Entry[] = [
     items: [
       { name: "All users", href: "/dashboard/admin/users" },
       { name: "Customers", href: "/dashboard/admin/customers" },
+      { name: "Marketers", href: "/dashboard/admin/marketers" },
       { name: "Dues", href: "/dashboard/admin/dues" },
       { name: "Personal offers", href: "/dashboard/admin/offers" },
       { name: "Customer reviews", href: "/dashboard/admin/reviews" },

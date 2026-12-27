@@ -17,6 +17,7 @@ type Invoice = {
   paymentStatus: "DUE" | "PARTIAL_PAID" | "PAID";
   customer: { id: string; shop: string | null; name: string; phone: string; address: string; area: string | null; route: string | null };
   deliveryMan: { name: string; phone: string } | null;
+  marketer?: { name: string; phone: string } | null;
   lines: Line[];
   totals: {
     qty: number;
@@ -305,6 +306,14 @@ function InvoiceSheet({ inv, data }: { inv: Invoice; data: Data }) {
                     <th>Delivery man</th>
                     <td>
                       {inv.deliveryMan.name} · {inv.deliveryMan.phone}
+                    </td>
+                  </tr>
+                )}
+                {inv.marketer && (
+                  <tr>
+                    <th>Marketing</th>
+                    <td>
+                      {inv.marketer.name} · {inv.marketer.phone}
                     </td>
                   </tr>
                 )}
