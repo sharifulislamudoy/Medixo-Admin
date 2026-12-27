@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { Truck } from "lucide-react";
 import toast from "react-hot-toast";
+import DeliveryRunPicker from "@/components/admin/DeliveryRunPicker";
+import { dayText, slotName, type Run } from "@/lib/delivery-slot";
 
 type Skipped = { invoiceNo: string; customerName: string; customerShopName: string | null; customerPhone: string };
 // an invoice below the minimum delivery amount (Admin > Settings)
@@ -32,37 +34,54 @@ export default function DispatchButton({ processingCount }: Props) {
   const [choice, setChoice] = useState<Record<string, Choice>>({});
   const [checking, setChecking] = useState(false);
 
-  // before anything ships: which invoices are below the minimum delivery amount?
-  const open = async () => {
+  // the delivery to dispatch: a day + Morning or Evening
+  const [run, setRun] = useState<Run | null>(null);
+  const latest = useRef(0);
+
+  const open = () => {
+    setRun(null);
+    setSmall(null);
     setShowConfirm(true);
-    setChecking(true);
+  };
+
+  // before anything ships: which invoices of this delivery are below the minimum delivery amount?
+  const choose = async (next: Run | null) => {
+    const turn = ++latest.current; // a slow answer for an earlier choice is ignored
+    setRun(next);
+    setSmall(null);
+    setChoice({});
+    setChecking(!!next);
+    if (!next) return;
     try {
-      const res = await fetch("/api/admin/dispatch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ check: true }) });
+      const res = await fetch("/api/admin/dispatch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ check: true, ...next }) });
       const data = await res.json();
+      if (turn !== latest.current) return;
       if (!res.ok) throw new Error(data.error || "Could not check the orders");
       setSmall({ min: data.minDeliveryAmount, list: data.small });
       setChoice(Object.fromEntries(data.small.map((o: Small) => [o.id, "HOLD" as Choice])));
     } catch (e: any) {
+      if (turn !== latest.current) return;
       toast.error(e.message);
-      setShowConfirm(false);
+      setRun(null);
     } finally {
-      setChecking(false);
+      if (turn === latest.current) setChecking(false);
     }
   };
 
   const handleDispatch = async () => {
+    if (!run) return;
     setLoading(true);
     try {
       const pick = (c: Choice) => Object.entries(choice).filter(([, v]) => v === c).map(([k]) => k);
       const res = await fetch("/api/admin/dispatch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ shipSmall: pick("SHIP"), cancelSmall: pick("CANCEL") }),
+        body: JSON.stringify({ ...run, shipSmall: pick("SHIP"), cancelSmall: pick("CANCEL") }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to dispatch");
       toast.success(
-        `Dispatched ${data.count} orders` +
+        `Dispatched ${data.count} ${slotName(run.slot).toLowerCase()} orders` +
           (data.held?.length ? ` · ${data.held.length} small kept in Processing` : "") +
           (data.cancelled?.length ? ` · ${data.cancelled.length} cancelled` : ""),
       );
@@ -133,18 +152,21 @@ export default function DispatchButton({ processingCount }: Props) {
                 </>
               ) : (
               <>
-              <h3 className="text-xl font-bold text-gray-800 mb-4">Confirm Dispatch</h3>
-              {checking || !small ? (
+              <h3 className="text-xl font-bold text-gray-800 mb-4">Dispatch which delivery?</h3>
+              <div className="mb-5">
+                <DeliveryRunPicker status="PROCESSING" value={run} onChange={choose} disabled={loading} />
+              </div>
+              {!run ? null : checking || !small ? (
                 <div className="mb-6 h-20 animate-pulse rounded-lg bg-gray-100" />
               ) : small.list.length === 0 ? (
                 <p className="text-gray-600 mb-6">
-                  Are you sure you want to dispatch all {processingCount} processing orders? They will be marked as <strong>SHIPPED</strong> and assigned to the respective delivery boys.
+                  The <strong>{slotName(run.slot)}</strong> orders up to {dayText(run.day)} will be marked as <strong>SHIPPED</strong> and go to their delivery boys. The other orders stay in Processing.
                 </p>
               ) : (
                 <div className="mb-6">
                   <p className="mb-3 text-sm text-gray-600">
                     <b className="text-amber-700">{small.list.length} invoice{small.list.length === 1 ? " is" : "s are"} below the minimum delivery amount ({tk(small.min)}).</b> Call the
-                    shop, then choose for each. <b>Keep</b> leaves it in Processing (more may be added tomorrow). All other orders are dispatched as usual.
+                    shop, then choose for each. <b>Keep</b> leaves it in Processing (more may be added tomorrow). The other orders of this delivery are dispatched as usual.
                   </p>
                   <div className="overflow-x-auto rounded-lg border">
                     <table className="w-full min-w-[720px] text-sm">
@@ -216,7 +238,7 @@ export default function DispatchButton({ processingCount }: Props) {
                 </button>
                 <button
                   onClick={handleDispatch}
-                  disabled={loading || checking || !small}
+                  disabled={loading || checking || !small || !run}
                   className="flex-1 px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:opacity-90 transition disabled:opacity-50"
                 >
                   {loading ? "Dispatching..." : "Confirm"}

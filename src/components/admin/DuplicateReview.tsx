@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { AlertTriangle, Check, Copy, MapPin, Phone, Store, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
+import { dayText, slotName, type Run, type Slot } from "@/lib/delivery-slot";
 
 type Flag = "DUPLICATE_ORDER" | "SAME_QTY" | "REPEATED" | null;
 export type ReviewGroup = {
@@ -18,6 +19,8 @@ export type ReviewGroup = {
     id: string;
     invoiceNo: string;
     orderDate: string;
+    deliveryDate?: string;
+    deliverySlot?: Slot | null;
     status: string;
     total: number;
     duplicateOf: string | null;
@@ -32,11 +35,14 @@ const FLAG: Record<Exclude<Flag, null>, string> = { DUPLICATE_ORDER: "Same order
 export default function DuplicateReview({
   cutoff,
   groups: initial,
+  run,
   onClose,
   onDone,
 }: {
   cutoff: string;
   groups: ReviewGroup[];
+  /** Buying: only this delivery is being checked */
+  run?: Run | null;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -44,12 +50,12 @@ export default function DuplicateReview({
   const [busy, setBusy] = useState<string | null>(null);
 
   const answer = async (g: ReviewGroup, action: "KEEP" | "REMOVE_DUPLICATES") => {
-    setBusy(g.userId + action);
+    setBusy(g.orders[0].id + action);
     try {
       const r = await fetch("/api/admin/process-orders-by-time/review", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cutoff, userId: g.userId, action }),
+        body: JSON.stringify({ cutoff, userId: g.userId, orderId: g.orders[0].id, action, ...run }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "Could not save");
@@ -84,7 +90,7 @@ export default function DuplicateReview({
 
         <div className="divide-y">
           {groups.map((g, idx) => (
-            <div key={g.userId} className="px-6 py-5">
+            <div key={g.orders[0].id} className="px-6 py-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex gap-3">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-bold text-gray-700">{idx + 1}</span>
@@ -123,6 +129,7 @@ export default function DuplicateReview({
                         <div className="font-semibold text-gray-900">#{o.invoiceNo}</div>
                         <div className="text-xs text-gray-500">
                           {when(o.orderDate)} · {o.status}
+                          {o.deliverySlot && o.deliveryDate && <> · {slotName(o.deliverySlot)} delivery {dayText(o.deliveryDate)}</>}
                         </div>
                       </div>
                       <div className="text-right font-semibold text-gray-900">৳{o.total.toLocaleString("en-IN")}</div>
@@ -158,14 +165,14 @@ export default function DuplicateReview({
                   disabled={!!busy}
                   className="flex items-center gap-2 rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                 >
-                  <Trash2 size={16} /> {busy === g.userId + "REMOVE_DUPLICATES" ? "Removing…" : "Remove duplicates"}
+                  <Trash2 size={16} /> {busy === g.orders[0].id + "REMOVE_DUPLICATES" ? "Removing…" : "Remove duplicates"}
                 </button>
                 <button
                   onClick={() => answer(g, "KEEP")}
                   disabled={!!busy}
                   className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#156A98] to-[#0F9D8F] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
                 >
-                  <Check size={16} /> {busy === g.userId + "KEEP" ? "Saving…" : "Approve: keep all"}
+                  <Check size={16} /> {busy === g.orders[0].id + "KEEP" ? "Saving…" : "Approve: keep all"}
                 </button>
               </div>
             </div>
