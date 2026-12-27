@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MoreVertical, Eye, Edit, Tag, Trash2, Info, ChevronDown, Printer, Plus, X, UserCog, PackageSearch } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { dayText, slotName, type Slot } from '@/lib/delivery-slot';
 import CreateOrderModal from '@/components/admin/CreateOrderModal';
 import { PriceDriftBanner } from '@/components/admin/PriceDrift';
 import ViewOrderModal from '@/components/admin/ViewOrderModal';
@@ -20,6 +21,8 @@ interface Order {
   invoiceNo: string;
   orderDate: string;
   deliveryDate: string;
+  /** empty on orders placed before slots existed */
+  deliverySlot?: Slot | null;
   customerName: string;
   customerShopName: string | null;
   customerAddress: string;
@@ -538,6 +541,11 @@ const handlePrintInvoices = () => {
                     <td className="px-4 py-3 text-sm text-red-600">৳{due.toFixed(2)}</td>
                     <td className="px-4 py-3 text-sm text-gray-600">
                       {order.deliveryCode?.code ? highlightText(order.deliveryCode.code, search) : '—'}
+                      {order.deliverySlot && (
+                        <span className="block whitespace-nowrap text-xs text-gray-500">
+                          {slotName(order.deliverySlot)}, {dayText(order.deliveryDate)}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <span
