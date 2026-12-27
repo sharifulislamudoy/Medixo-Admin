@@ -60,7 +60,6 @@ const NAV: Entry[] = [
     items: [
       { name: "Products", href: "/dashboard/admin/products" },
       { name: "Pricing", href: "/dashboard/admin/pricing" },
-      { name: "Product demand", href: "/dashboard/admin/demand" },
       { name: "Images", href: "/dashboard/admin/images" },
     ],
   },
@@ -91,6 +90,9 @@ const NAV: Entry[] = [
     icon: BarChart3,
     items: [
       { name: "Profit & loss", href: "/dashboard/admin/reports/profit-loss" },
+      { name: "Profit reports", href: "/dashboard/admin/reports/profit" },
+      { name: "Customer report", href: "/dashboard/admin/reports/customers" },
+      { name: "Product demand", href: "/dashboard/admin/demand" },
       { name: "Session analytics", href: "/dashboard/admin/reports/sessions" },
     ],
   },

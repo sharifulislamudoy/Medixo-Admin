@@ -34,6 +34,13 @@ const FREQ: Record<Freq, { label: string; tone: string; hint: string }> = {
 const tk = (n: number) => `৳${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 const dhaka = (plus = 0) => new Date(Date.now() + 6 * 3600e3 + plus * 864e5).toISOString().slice(0, 10);
 
+/** last day of a month ("2026-12" or any day in it), or today while the month is still running */
+const monthLast = (month: string) => {
+  const [y, m] = month.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  return last < dhaka() ? last : dhaka();
+};
+
 function Spark({ values, h = 28 }: { values: number[]; h?: number }) {
   const max = Math.max(1, ...values);
   const w = Math.max(60, values.length * 4);
@@ -150,6 +157,20 @@ export default function DemandPage() {
             {p.l}
           </button>
         ))}
+        <label className="flex items-center gap-1.5 text-sm text-gray-500">
+          Month
+          <input
+            type="month"
+            value={from.endsWith("-01") && to === monthLast(from) ? from.slice(0, 7) : ""}
+            max={dhaka().slice(0, 7)}
+            onChange={(e) => {
+              if (!/^\d{4}-\d{2}$/.test(e.target.value)) return;
+              setFrom(`${e.target.value}-01`);
+              setTo(monthLast(e.target.value));
+            }}
+            className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-black"
+          />
+        </label>
         <input type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-black" />
         <span className="text-gray-500">to</span>
         <input type="date" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-black" />
