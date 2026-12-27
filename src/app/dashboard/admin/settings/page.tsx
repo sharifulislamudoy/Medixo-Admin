@@ -202,7 +202,7 @@ export default function SettingsPage() {
         </label>
         <p className="text-sm text-gray-600">
           Every day after 10 am, a shop gets a &quot;Time to reorder&quot; message in its bell when an item it usually buys is due (worked out from its own order gaps).
-          At most once every 3 days, and not if it ordered in the last 24 hours. Shops always see their list on the &quot;Buy again&quot; page.
+          At most once every 3 days, and not if it ordered in the last 24 hours. Shops see what they bought under Shops always see their list on the &quot;Buy again&quot; page.quot;Your Purchased ProductsShops always see their list on the &quot;Buy again&quot; page.quot; on their home page.
         </p>
         <button onClick={sendNow} disabled={sending} className="rounded-lg border border-[#0F9D8F] px-4 py-2 text-sm font-medium text-[#0F9D8F] hover:bg-[#0F9D8F]/10 disabled:opacity-50">
           {sending ? "Sending…" : "Send reminders now"}
