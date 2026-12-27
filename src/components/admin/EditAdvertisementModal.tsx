@@ -279,7 +279,10 @@ export default function EditAdvertisementModal({ isOpen, onClose, onSuccess, ad 
               onChange={() => setIsVisible(!isVisible)}
               className="w-5 h-5 text-[#0F9D8F] rounded focus:ring-[#0F9D8F]"
             />
-            <span className="text-sm text-gray-700">Visible on site</span>
+            <span className="text-sm text-gray-700">
+              Visible on site
+              <span className="block text-xs text-gray-500">All customers get a notification the first time it is visible.</span>
+            </span>
           </label>
 
           <button
