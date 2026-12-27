@@ -15,6 +15,13 @@ function typed(v: string) {
   return d.replace(/^0+/, "").slice(0, 10);
 }
 
+/** Sign-in: a number that fits becomes +880…; anything else stays as typed, for old accounts saved with such a number */
+function forSignIn(v: string) {
+  const n = digitsOf(v);
+  const d = typed(v);
+  return isFullPhone(CODE + d) && [d, `0${d}`, `880${d}`, `8800${d}`, `00880${d}`].includes(n) ? CODE + d : n.slice(0, 20);
+}
+
 /** A saved number → what the field shows. One that does not fit is shown whole, so it is corrected and not cut. */
 function shown(full: string) {
   if (full.startsWith(CODE)) return full.slice(CODE.length);
@@ -27,6 +34,8 @@ export const isFullPhone = (v: string) => /^\+880[1-9]\d{9}$/.test(v);
 type Props = {
   name?: string;
   id?: string;
+  /** the sign-in page: do not lock out an old account whose saved number does not have 10 digits */
+  signIn?: boolean;
   /** controlled: the whole number */
   value?: string;
   defaultValue?: string;
@@ -38,7 +47,7 @@ type Props = {
   className?: string;
 };
 
-export default function PhoneInput({ name, id, value, defaultValue = "", onChange, required, disabled, autoComplete = "tel-national", className = "" }: Props) {
+export default function PhoneInput({ name, id, signIn, value, defaultValue = "", onChange, required, disabled, autoComplete = "tel-national", className = "" }: Props) {
   const [own, setOwn] = useState(defaultValue);
   const box = useRef<HTMLInputElement>(null);
   const full = value ?? own;
@@ -46,7 +55,7 @@ export default function PhoneInput({ name, id, value, defaultValue = "", onChang
 
   const change = (v: string) => {
     const d = typed(v);
-    const next = d ? CODE + d : "";
+    const next = signIn ? forSignIn(v) : d ? CODE + d : "";
     setOwn(next);
     onChange?.(next);
   };
@@ -66,8 +75,8 @@ export default function PhoneInput({ name, id, value, defaultValue = "", onChang
         autoComplete={autoComplete}
         value={digits}
         onChange={(e) => change(e.target.value)}
-        pattern="[1-9][0-9]{9}"
-        title="Exactly 10 digits after +880, e.g. 1712345678"
+        pattern={signIn ? undefined : "[1-9][0-9]{9}"}
+        title={signIn ? undefined : "Exactly 10 digits after +880, e.g. 1712345678"}
         placeholder="1712345678"
         required={required}
         disabled={disabled}
