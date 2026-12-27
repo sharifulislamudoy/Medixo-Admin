@@ -98,7 +98,10 @@ function BlockCard({ saved, discounts }: { saved: Block; discounts: Record<strin
       </div>
 
       {b.mode === "PICK" ? (
-        <ProductSelector selected={b.productIds} onChange={(productIds) => setB({ ...b, productIds })} />
+        <>
+          <ProductSelector selected={b.productIds} onChange={(productIds) => setB({ ...b, productIds })} />
+          {b.key === "SPECIAL_OFFER" && <p className="text-sm text-gray-600">Customers get one notification when you save with new products added.</p>}
+        </>
       ) : (
         <>
           <p className="text-sm text-gray-600">{text.about}</p>
