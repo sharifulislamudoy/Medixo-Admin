@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Modal from "@/components/ui/Modal";
 import ImagePickerField from "@/components/media/ImagePickerField";
 import toast from "react-hot-toast";
+import { sentText } from "@/lib/sent";
 
 interface ProductOption {
   id: string;
@@ -118,7 +119,7 @@ export default function CreateAdvertisementModal({ isOpen, onClose, onSuccess }:
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error("Failed");
-      toast.success("Advertisement created", { id: toastId });
+      toast.success(sentText("Advertisement created", (await res.json()).phones), { id: toastId });
       onSuccess();
       onClose();
       // reset
@@ -256,7 +257,10 @@ export default function CreateAdvertisementModal({ isOpen, onClose, onSuccess }:
               onChange={() => setIsVisible(!isVisible)}
               className="w-5 h-5 text-[#0F9D8F] rounded focus:ring-[#0F9D8F]"
             />
-            <span className="text-sm text-gray-700">Visible on site</span>
+            <span className="text-sm text-gray-700">
+              Visible on site
+              <span className="block text-xs text-gray-500">All customers get a notification the first time it is visible.</span>
+            </span>
           </label>
 
           {/* Submit */}

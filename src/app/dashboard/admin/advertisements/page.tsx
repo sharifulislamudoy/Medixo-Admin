@@ -6,6 +6,7 @@ import Image from "next/image";
 import { isExternalImage } from "@/lib/image-src";
 import { Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
+import { sentText } from "@/lib/sent";
 import Modal from "@/components/ui/Modal";
 import CreateAdvertisementModal from "@/components/admin/CreateAdvertisementModal";
 import EditAdvertisementModal from "@/components/admin/EditAdvertisementModal";
@@ -65,7 +66,7 @@ export default function AdminAdvertisementsPage() {
         body: JSON.stringify({ isVisible: newVis }),
       });
       if (!res.ok) throw new Error("Failed");
-      toast.success(newVis ? "Visible" : "Hidden", { id: toastId });
+      toast.success(newVis ? sentText("Visible", (await res.json()).phones) : "Hidden", { id: toastId });
       fetchAds();
     } catch {
       setAds((prev) =>
@@ -217,6 +218,7 @@ export default function AdminAdvertisementsPage() {
           <p className="text-sm text-gray-500">
             {confirmToggle?.isVisible ? "Hide" : "Show"}{" "}
             <strong>{confirmToggle?.title}</strong>?
+            {!confirmToggle?.isVisible && " All customers get a notification the first time it is visible."}
           </p>
           <div className="mt-6 flex justify-end gap-3">
             <button
