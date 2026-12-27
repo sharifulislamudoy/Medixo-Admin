@@ -82,6 +82,7 @@ const NAV: Entry[] = [
       { name: "Promotion", href: "/dashboard/admin/promotion-modal" },
       { name: "Advertisement", href: "/dashboard/admin/advertisements" },
       { name: "Marquee", href: "/dashboard/admin/marquee" },
+      { name: "Notices", href: "/dashboard/admin/notices" },
     ],
   },
   {

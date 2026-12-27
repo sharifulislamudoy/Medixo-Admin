@@ -6,6 +6,7 @@ import Image from "next/image";
 import { isExternalImage } from "@/lib/image-src";
 import { Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
+import { sentText } from "@/lib/sent";
 import Modal from "@/components/ui/Modal";
 import CreatePromotionModal from "@/components/admin/CreatePromotionModal";
 import EditPromotionModal from "@/components/admin/EditPromotionModal";
@@ -71,7 +72,7 @@ export default function PromotionModalPage() {
         const error = await res.json();
         throw new Error(error.error || "Failed to update");
       }
-      toast.success(newVisibility ? "Modal is now visible" : "Modal hidden", { id: toastId });
+      toast.success(newVisibility ? sentText("Modal is now visible", (await res.json()).phones) : "Modal hidden", { id: toastId });
       // Refresh to get correct order (only one visible)
       fetchModals();
     } catch (error: any) {
@@ -263,7 +264,7 @@ export default function PromotionModalPage() {
             Are you sure you want to {confirmToggle?.isVisible ? "hide" : "show"}{" "}
             <span className="font-semibold">{confirmToggle?.title}</span>?
             {!confirmToggle?.isVisible &&
-              " This will make this modal visible and hide any currently visible modal."}
+              " This will make this modal visible and hide any currently visible modal. All customers get a notification the first time it is shown."}
           </p>
           <div className="mt-6 flex justify-end gap-3">
             <button
