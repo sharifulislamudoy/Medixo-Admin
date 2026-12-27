@@ -9,6 +9,8 @@ import {
   ShoppingCart, Timer, Trash2, Truck,
 } from "lucide-react";
 import DuplicateReview, { type ReviewGroup } from "@/components/admin/DuplicateReview";
+import DeliveryRunPicker from "@/components/admin/DeliveryRunPicker";
+import { dayText, slotName, type Run, type Slot } from "@/lib/delivery-slot";
 import { useLive } from "@/lib/live";
 import ForecastPanel from "@/components/admin/buying/ForecastPanel";
 
@@ -41,6 +43,9 @@ type List = {
   id: string;
   prNumber: string;
   state: "DRAFT" | "OPEN" | "CLOSED";
+  /** the delivery it buys for: slot empty = both, day empty = every order (lists from before slots) */
+  deliverySlot: Slot | null;
+  deliveryDay: string | null;
   createdAt: string;
   opensAt: string | null;
   expiresAt: string | null;
@@ -84,10 +89,14 @@ const btn = "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-me
 const primary = btn + " bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white shadow-sm hover:opacity-90";
 const outline = btn + " border border-gray-300 bg-white text-gray-700 hover:bg-gray-50";
 
+/** the delivery a list buys for (undefined = a list from before slots: every order) */
+const listRun = (l: List): Run | undefined => (l.deliveryDay ? { slot: l.deliverySlot ?? "ALL", day: dhakaKey(l.deliveryDay) } : undefined);
+const dhakaKey = (iso: string) => new Date(new Date(iso).getTime() + 6 * 3600 * 1000).toISOString().slice(0, 10);
+
 export default function BuyingPage() {
   const [data, setData] = useState<Data | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [review, setReview] = useState<{ cutoff: string; groups: ReviewGroup[]; then: "/start" | "/add-orders" } | null>(null);
+  const [review, setReview] = useState<{ cutoff: string; groups: ReviewGroup[]; then: "/start" | "/add-orders"; run?: Run } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [version, setVersion] = useState(0); // bumps on every reload (forecast tab reloads with it)
 
@@ -125,12 +134,12 @@ export default function BuyingPage() {
     if (open && data?.list?.expiresAt && new Date(data.list.expiresAt).getTime() <= now) void load();
   }, [open, now, data, load]);
 
-  const run = async (path: "/start" | "/add-orders") => {
+  const run = async (path: "/start" | "/add-orders", delivery?: Run) => {
     setBusy(path);
     try {
-      const r = await send(path);
+      const r = await send(path, delivery);
       if (r.status === 409 && Array.isArray(r.data.review)) {
-        setReview({ cutoff: r.data.cutoff, groups: r.data.review, then: path });
+        setReview({ cutoff: r.data.cutoff, groups: r.data.review, then: path, run: delivery });
         return;
       }
       if (!r.ok) throw new Error(r.data.message || "Could not do that.");
@@ -171,20 +180,21 @@ export default function BuyingPage() {
       </div>
 
       {!data.list ? (
-        <StartCard data={data} busy={busy} onStart={() => run("/start")} />
+        <StartCard data={data} busy={busy} onStart={(delivery) => run("/start", delivery)} />
       ) : (
-        <ListView list={data.list} data={data} now={now} busy={busy} setBusy={setBusy} reload={load} addOrders={() => run("/add-orders")} version={version} />
+        <ListView list={data.list} data={data} now={now} busy={busy} setBusy={setBusy} reload={load} addOrders={() => run("/add-orders", listRun(data.list!))} version={version} />
       )}
 
       {review && (
         <DuplicateReview
           cutoff={review.cutoff}
           groups={review.groups}
+          run={review.run}
           onClose={() => setReview(null)}
           onDone={() => {
-            const then = review.then;
+            const { then, run: delivery } = review;
             setReview(null);
-            void run(then);
+            void run(then, delivery);
           }}
         />
       )}
@@ -192,10 +202,11 @@ export default function BuyingPage() {
   );
 }
 
-function StartCard({ data, busy, onStart }: { data: Data; busy: string | null; onStart: () => void }) {
+function StartCard({ data, busy, onStart }: { data: Data; busy: string | null; onStart: (delivery: Run) => void }) {
+  const [delivery, setDelivery] = useState<Run | null>(null);
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+      <div className="grid gap-6 md:grid-cols-2 md:items-start">
         <div className="space-y-2">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
             <Lock size={12} /> Buying is closed now
@@ -203,9 +214,9 @@ function StartCard({ data, busy, onStart }: { data: Data; busy: string | null; o
           <h2 className="text-xl font-semibold text-gray-800">Start a new buying list</h2>
           <ul className="space-y-1 text-sm text-gray-600">
             <li>
-              • <b>{data.pendingOrders}</b> pending order{data.pendingOrders === 1 ? "" : "s"} will be processed first (duplicate check, merge per shop, offers).
+              • Choose the delivery to buy for. Its pending orders are processed first (duplicate check, merge per shop, offers); the others stay pending.
             </li>
-            <li>• Every product we are short of goes on the list, including what was not bought last time.</li>
+            <li>• Every product this delivery is short of goes on the list, including what was not bought last time.</li>
             {data.stillComingBoxes > 0 && (
               <li className="text-amber-700">
                 • {data.stillComingBoxes} box(es) from earlier lists have not arrived yet: they are not bought again. Receive them, or mark
@@ -214,9 +225,12 @@ function StartCard({ data, busy, onStart }: { data: Data; busy: string | null; o
             )}
           </ul>
         </div>
-        <button onClick={onStart} disabled={!!busy} className={primary + " px-6 py-3 text-base"}>
-          <Play size={18} /> {busy === "/start" ? "Processing orders…" : "Start buying"}
-        </button>
+        <div className="space-y-4">
+          <DeliveryRunPicker status="OPEN" both value={delivery} onChange={setDelivery} disabled={!!busy} />
+          <button onClick={() => delivery && onStart(delivery)} disabled={!!busy || !delivery} className={primary + " w-full justify-center px-6 py-3 text-base"}>
+            <Play size={18} /> {busy === "/start" ? "Processing orders…" : delivery ? `Start buying: ${slotName(delivery.slot)}, ${dayText(delivery.day)}` : "Choose Morning or Evening"}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -302,11 +316,12 @@ function ListView({
               )}
             </div>
             <p className="mt-2 text-xs text-gray-500">
+              {list.deliveryDay && <b className="text-gray-700">{slotName(list.deliverySlot)} delivery, up to {dayText(list.deliveryDay)} · </b>}
               {list.prNumber} · started {new Date(list.createdAt).toLocaleString()}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={addOrders} disabled={!!busy} className={outline} title="Process orders that came in after this list started and add them here">
+            <button onClick={addOrders} disabled={!!busy} className={outline} title="Process this delivery's orders that came in after the list started and add them here">
               <Plus size={16} /> {busy === "/add-orders" ? "Adding…" : "Add new orders"}
               {data.pendingOrders > 0 && <span className="rounded-full bg-red-500 px-1.5 text-xs text-white">{data.pendingOrders}</span>}
             </button>

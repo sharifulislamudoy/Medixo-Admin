@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { isExternalImage } from "@/lib/image-src";
+import { slotName, type Slot } from "@/lib/delivery-slot";
 import Modal from '@/components/ui/Modal';
 
 interface OrderItem {
@@ -24,6 +25,7 @@ interface Order {
   invoiceNo: string;
   orderDate: string;
   deliveryDate: string;
+  deliverySlot?: Slot | null;
   customerName: string;
   customerShopName: string | null;
   customerAddress: string;
@@ -75,7 +77,7 @@ export default function ViewOrderModal({ isOpen, onClose, order }: Props) {
               <p><span className="font-semibold text-black">Invoice:</span> <span className="text-gray-600">{order.invoiceNo}</span></p>
               <p><span className="font-semibold text-black">Delivery Code:</span> <span className="text-gray-600">{order.deliveryCode?.code || '—'}</span></p>
               <p><span className="font-semibold text-black">Order Date:</span> <span className="text-gray-600">{new Date(order.orderDate).toLocaleString()}</span></p>
-              <p><span className="font-semibold text-black">Delivery Date:</span> <span className="text-gray-600">{new Date(order.deliveryDate).toLocaleDateString()}</span></p>
+              <p><span className="font-semibold text-black">Delivery Date:</span> <span className="text-gray-600">{new Date(order.deliveryDate).toLocaleDateString()}{order.deliverySlot ? ` · ${slotName(order.deliverySlot)}` : ""}</span></p>
               <p><span className="font-semibold text-black">Payment:</span> <span className="text-gray-600">{order.paymentMethod} ({order.paymentStatus})</span></p>
             </div>
           </div>
