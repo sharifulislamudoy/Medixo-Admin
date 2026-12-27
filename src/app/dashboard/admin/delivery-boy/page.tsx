@@ -4,7 +4,6 @@
 // The API works everything out (backend src/lib/rider-pay.ts); this page only shows it and
 // edits what goes in: delivery code, target, base salary and %.
 import { useCallback, useEffect, useState } from "react";
-import { Pencil } from "lucide-react";
 import toast from "react-hot-toast";
 import Modal from "@/components/ui/Modal";
 import { tk } from "@/components/admin/ReceivePayment";
@@ -26,7 +25,6 @@ type Row = {
 };
 
 type Code = { id: string; code: string; users: { id: string; name: string }[] };
-type Field = "code" | "target" | "base" | "percent";
 
 const monthName = (key: string) => new Date(key + "-15").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 const HEAD = "px-2 py-3 first:pl-4";
@@ -36,7 +34,7 @@ export default function AdminDeliveryBoyPage() {
   const [month, setMonth] = useState(() => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 7));
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
-  const [edit, setEdit] = useState<{ row: Row; field: Field } | null>(null);
+  const [edit, setEdit] = useState<Row | null>(null);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setError("");
@@ -96,7 +94,7 @@ export default function AdminDeliveryBoyPage() {
               <th className={`${HEAD} text-right`}>Delivery %</th>
               <th className={`${HEAD} text-right`}>Threshold bonus</th>
               <th className={`${HEAD} text-right`}>Total earning</th>
-              <th className={HEAD}><span className="sr-only">Edit</span></th>
+              <th className={`${HEAD} pr-4 text-right`}>Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200 text-sm text-gray-700">
@@ -108,22 +106,22 @@ export default function AdminDeliveryBoyPage() {
               rows.map((r) => (
                 <tr key={r.userId} className="hover:bg-gray-50">
                   <td className="py-3 pl-4 pr-2 font-medium text-gray-900">{r.name}</td>
-                  <td className="whitespace-nowrap px-2 py-3"><EditCell label={`Edit delivery code of ${r.name}`} onClick={() => setEdit({ row: r, field: "code" })}>{r.deliveryCode ?? "No code"}</EditCell></td>
+                  <td className="whitespace-nowrap px-2 py-3">{r.deliveryCode ?? "—"}</td>
                   <td className="px-2 py-3 capitalize">{r.vehicle?.toLowerCase() || "—"}</td>
-                  <td className="whitespace-nowrap px-2 py-3 text-right"><EditCell label={`Edit target of ${r.name}`} onClick={() => setEdit({ row: r, field: "target" })}>{tk(r.target)}</EditCell></td>
+                  <td className="whitespace-nowrap px-2 py-3 text-right">{tk(r.target)}</td>
                   <td className="whitespace-nowrap px-2 py-3 text-right">
                     <div className="font-medium text-gray-900">{r.deliveryCount}</div>
                     <div className="text-xs text-gray-500">{tk(r.totalDeliveredValue)} delivered</div>
                   </td>
-                  <td className="whitespace-nowrap px-2 py-3 text-right"><EditCell label={`Edit base salary of ${r.name}`} onClick={() => setEdit({ row: r, field: "base" })}>{tk(r.baseSalary)}</EditCell></td>
-                  <td className="whitespace-nowrap px-2 py-3 text-right"><EditCell label={`Edit delivery percentage of ${r.name}`} onClick={() => setEdit({ row: r, field: "percent" })}>{r.percent}%</EditCell></td>
+                  <td className="whitespace-nowrap px-2 py-3 text-right">{tk(r.baseSalary)}</td>
+                  <td className="whitespace-nowrap px-2 py-3 text-right">{r.percent}%</td>
                   <td className="whitespace-nowrap px-2 py-3 text-right">
                     <div>{tk(r.thresholdBonus)}</div>
                     <div className="text-xs text-gray-500">{r.aboveTarget > 0 ? `on ${tk(r.aboveTarget)} above target` : "target not passed"}</div>
                   </td>
                   <td className="whitespace-nowrap px-2 py-3 text-right text-base font-bold text-[#0F9D8F]">{tk(r.totalEarnings)}</td>
                   <td className="py-3 pl-2 pr-4 text-right">
-                    <button onClick={() => setEdit({ row: r, field: "code" })} aria-label={`Edit ${r.name}`} className="rounded-lg border border-[#156A98] px-3 py-1.5 text-sm font-medium text-[#156A98] hover:bg-[#156A98] hover:text-white">Edit</button>
+                    <button onClick={() => setEdit(r)} aria-label={`Edit ${r.name}`} className="rounded-lg border border-[#156A98] px-3 py-1.5 text-sm font-medium text-[#156A98] hover:bg-[#156A98] hover:text-white">Edit</button>
                   </td>
                 </tr>
               ))
@@ -133,17 +131,9 @@ export default function AdminDeliveryBoyPage() {
       </div>
 
       <Modal isOpen={!!edit} onClose={() => setEdit(null)}>
-        {edit && <PayForm key={edit.row.userId} row={edit.row} focus={edit.field} month={month} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); void load(); }} />}
+        {edit && <PayForm key={edit.userId} row={edit} month={month} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); void load(); }} />}
       </Modal>
     </div>
-  );
-}
-
-function EditCell({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button onClick={onClick} aria-label={label} className="inline-flex items-center gap-1.5 font-medium text-[#156A98] hover:underline">
-      {children} <Pencil size={13} />
-    </button>
   );
 }
 
@@ -152,7 +142,7 @@ async function put(url: string, body: unknown) {
   if (!r.ok) throw new Error((await r.json().catch(() => null))?.error || "Could not save");
 }
 
-function PayForm({ row, focus, month, onClose, onSaved }: { row: Row; focus: Field; month: string; onClose: () => void; onSaved: () => void }) {
+function PayForm({ row, month, onClose, onSaved }: { row: Row; month: string; onClose: () => void; onSaved: () => void }) {
   const [codes, setCodes] = useState<Code[] | null>(null);
   const [codeId, setCodeId] = useState(row.deliveryCodeId ?? "");
   const [target, setTarget] = useState(String(row.target));
@@ -193,7 +183,7 @@ function PayForm({ row, focus, month, onClose, onSaved }: { row: Row; focus: Fie
       <h2 className="text-xl font-bold text-gray-800">{row.name}</h2>
       <label className={label}>
         Delivery code
-        <select autoFocus={focus === "code"} value={codeId} onChange={(e) => setCodeId(e.target.value)} className={field}>
+        <select value={codeId} onChange={(e) => setCodeId(e.target.value)} className={field}>
           <option value="">No code</option>
           {/* until the list arrives, his own code still shows */}
           {!codes && row.deliveryCodeId && <option value={row.deliveryCodeId}>{row.deliveryCode}</option>}
@@ -207,15 +197,15 @@ function PayForm({ row, focus, month, onClose, onSaved }: { row: Row; focus: Fie
       <div className="grid gap-4 border-t border-gray-200 pt-4 sm:grid-cols-2">
         <label className={label}>
           Monthly target (৳)
-          <input type="number" min={0} step="0.01" required autoFocus={focus === "target"} value={target} onChange={(e) => setTarget(e.target.value)} className={field} />
+          <input type="number" min={0} step="0.01" required value={target} onChange={(e) => setTarget(e.target.value)} className={field} />
         </label>
         <label className={label}>
           Base salary (৳ a month)
-          <input type="number" min={0} step="0.01" required autoFocus={focus === "base"} value={baseSalary} onChange={(e) => setBaseSalary(e.target.value)} className={field} />
+          <input type="number" min={0} step="0.01" required value={baseSalary} onChange={(e) => setBaseSalary(e.target.value)} className={field} />
         </label>
         <label className={`${label} sm:col-span-2`}>
           Delivery % (on what is delivered above the target)
-          <input type="number" min={0} max={100} step="0.001" required autoFocus={focus === "percent"} value={percent} onChange={(e) => setPercent(e.target.value)} className={field} />
+          <input type="number" min={0} max={100} step="0.001" required value={percent} onChange={(e) => setPercent(e.target.value)} className={field} />
         </label>
         <p className="text-xs text-gray-500 sm:col-span-2">Target, base salary and % count from {monthName(month)} until you change them again. Earlier months stay as they are.</p>
       </div>
