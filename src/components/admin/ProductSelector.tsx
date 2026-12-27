@@ -1,7 +1,7 @@
 // components/admin/ProductSelector.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
 interface Product {
@@ -15,19 +15,24 @@ interface Props {
   onChange: (ids: string[]) => void;
 }
 
+const MAX_ROWS = 100;
+
 export default function ProductSelector({ selected, onChange }: Props) {
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    fetch("/api/products?limit=200")
+    fetch("/api/products")
       .then(res => res.json())
       .then(data => setProducts(data));
   }, []);
 
-  const filtered = products.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase())
-  );
+  // Picked products first. Thousands of products: only the first ones are drawn, the search finds the rest.
+  const filtered = useMemo(() => {
+    const picked = new Set(selected);
+    const matches = products.filter(p => p.name.toLowerCase().includes(search.toLowerCase()));
+    return [...matches.filter(p => picked.has(p.id)), ...matches.filter(p => !picked.has(p.id))];
+  }, [products, search, selected]);
 
   const toggleProduct = (id: string) => {
     if (selected.includes(id)) {
@@ -50,7 +55,7 @@ export default function ProductSelector({ selected, onChange }: Props) {
         />
       </div>
       <div className="max-h-64 overflow-y-auto border border-gray-200 rounded-lg p-2">
-        {filtered.map(product => (
+        {filtered.slice(0, MAX_ROWS).map(product => (
           <label
             key={product.id}
             className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded cursor-pointer"
@@ -65,6 +70,9 @@ export default function ProductSelector({ selected, onChange }: Props) {
             <span className="text-sm text-gray-700">{product.name}</span>
           </label>
         ))}
+        {filtered.length > MAX_ROWS && (
+          <p className="text-gray-500 text-xs p-2">Showing {MAX_ROWS} of {filtered.length}. Search to find others.</p>
+        )}
         {filtered.length === 0 && (
           <p className="text-gray-500 text-sm p-2">No products found</p>
         )}
