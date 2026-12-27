@@ -1,9 +1,9 @@
 "use client";
 // Print invoices on A5 paper: /print/invoices?ids=<order id>,<order id>,…  (opened from Orders → Bulk actions)
-// One invoice per page; a long invoice runs onto the next page and the table header repeats.
-// Every size is relative (em / %), so the "Size" buttons here and the browser's print "Scale" both make
-// the whole invoice bigger or smaller together. Nothing is a fixed pixel width.
-import { useEffect, useMemo, useRef, useState } from "react";
+// Every invoice starts on a new page with at most PER_PAGE products; the rest go on the next pages, and the
+// amounts come after the last product. There is no size setting here: use "Scale" in the browser's print window.
+// Every size is relative (em / %), so Scale makes the whole invoice bigger or smaller together.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
 
 type Line = { name: string; mrp: number; qty: number; value: number; discount: number; net: number };
@@ -17,6 +17,7 @@ type Invoice = {
   paymentStatus: "DUE" | "PARTIAL_PAID" | "PAID";
   customer: { id: string; shop: string | null; name: string; phone: string; address: string; area: string | null; route: string | null };
   deliveryMan: { name: string; phone: string } | null;
+  marketer?: { name: string; phone: string } | null;
   lines: Line[];
   totals: {
     qty: number;
@@ -37,7 +38,12 @@ type Invoice = {
   };
   previousDue: number;
 };
-type Data = { company: { name: string; address: string; phone: string; email: string; website: string }; customerSiteUrl: string; printedAt: string; invoices: Invoice[] };
+type Data = {
+  company: { name: string; address: string; phone: string; email: string; website: string };
+  customerSiteUrl: string;
+  printedAt: string;
+  invoices: Invoice[];
+};
 
 const money = (n: number) => n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const D = { timeZone: "Asia/Dhaka" } as const;
@@ -45,8 +51,16 @@ const date = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "2-di
 const dateTime = (d: string) =>
   `${date(d)}, ${new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true, ...D })}`;
 const PAY: Record<Invoice["paymentStatus"], string> = { DUE: "DUE", PARTIAL_PAID: "PARTLY PAID", PAID: "PAID" };
-const SIZE_KEY = "medixo-invoice-size";
-const SIZES = [80, 90, 100, 110, 120, 135, 150];
+/** most products on one page of an invoice */
+const PER_PAGE = 20; // the row height and font size below are set so 20 rows fit on one A5 page at 100%
+const NOTE = "পণ্য নিজে মিলিয়ে নিন, পরে কোনো অভিযোগ গ্রহণযোগ্য নয়";
+
+/** the products split into pages; an invoice without products still gets one page */
+function pagesOf(lines: Line[]) {
+  const pages: Line[][] = [];
+  for (let i = 0; i < lines.length; i += PER_PAGE) pages.push(lines.slice(i, i + PER_PAGE));
+  return pages.length ? pages : [[]];
+}
 
 /** QR code only (a phone camera opens it directly): the shop's own page of this order */
 function Codes({ link }: { link: string }) {
@@ -64,153 +78,59 @@ function Codes({ link }: { link: string }) {
   );
 }
 
+function Items({ lines, from, total }: { lines: Line[]; from: number; total: ReactNode }) {
+  return (
+    <table className="items">
+      <thead>
+        <tr>
+          <th className="c">Sl</th>
+          <th className="l">Product</th>
+          <th>MRP</th>
+          <th className="c">Qty</th>
+          <th>Total value</th>
+          <th>Total disc</th>
+          <th>Net pay</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lines.map((l, i) => (
+          <tr key={i}>
+            <td className="c">{from + i + 1}</td>
+            <td className="l">{l.name}</td>
+            <td>{money(l.mrp)}</td>
+            <td className="c">{l.qty}</td>
+            <td>{money(l.value)}</td>
+            <td>{money(l.discount)}</td>
+            <td>{money(l.net)}</td>
+          </tr>
+        ))}
+        {total}
+      </tbody>
+    </table>
+  );
+}
+
 function InvoiceSheet({ inv, data }: { inv: Invoice; data: Data }) {
   const link = `${data.customerSiteUrl}/orders/${encodeURIComponent(inv.invoiceNo)}`;
   const t = inv.totals;
   const specialPct = t.offerPercent + t.bonusPercent;
   const due = inv.previousDue;
   const c = data.company;
-  return (
-    <article className="sheet">
-      <header className="top">
-        <div className="brand">
-          <div className="brandrow">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/Logo.png" alt="" className="logo" />
-            <div className="company">{c.name}</div>
-          </div>
-          <div className="contact">
-            {c.email && (
-              <div>
-                <b>Email:</b> {c.email}
-              </div>
-            )}
-            {c.website && (
-              <div>
-                <b>Website:</b> {c.website.replace(/^https?:\/\//, "")}
-              </div>
-            )}
-            {c.phone && (
-              <div>
-                <b>Phone:</b> {c.phone}
-              </div>
-            )}
-            {c.address && (
-              <div>
-                <b>Address:</b> {c.address}
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="invmeta">
-          <div className="title">INVOICE</div>
-          <table className="meta">
-            <tbody>
-              <tr>
-                <th>Invoice no</th>
-                <td>
-                  <b>{inv.invoiceNo}</b>
-                </td>
-              </tr>
-              <tr>
-                <th>Order date</th>
-                <td>{dateTime(inv.orderedAt)}</td>
-              </tr>
-              <tr>
-                <th>Delivery date</th>
-                <td>{inv.dispatchedAt ? date(inv.dispatchedAt) : "—"}</td>
-              </tr>
-              <tr>
-                <th>Payment</th>
-                <td>
-                  <span className="pay">{PAY[inv.paymentStatus] ?? inv.paymentStatus}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          {(inv.status === "CANCELLED" || inv.status === "RETURNED") && <div className="void">{inv.status}</div>}
-        </div>
-      </header>
-
-      <section className="row2">
-        <div className="box deliv">
-          <div className="boxhead">Delivery details</div>
-          <table className="kv">
-            <tbody>
-              {inv.customer.shop && (
-                <tr>
-                  <th>Shop</th>
-                  <td>
-                    <b>{inv.customer.shop}</b>
-                  </td>
-                </tr>
-              )}
-              <tr>
-                <th>Customer</th>
-                <td>
-                  {inv.customer.name} · {inv.customer.phone}
-                </td>
-              </tr>
-              <tr>
-                <th>Address</th>
-                <td>{inv.customer.address}</td>
-              </tr>
-              {(inv.customer.area || inv.customer.route) && (
-                <tr>
-                  <th>Area</th>
-                  <td>{[inv.customer.area, inv.customer.route && `Route ${inv.customer.route}`].filter(Boolean).join(" · ")}</td>
-                </tr>
-              )}
-              {inv.deliveryMan && (
-                <tr>
-                  <th>Delivery man</th>
-                  <td>
-                    {inv.deliveryMan.name} · {inv.deliveryMan.phone}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <Codes link={link} />
-      </section>
-
-      <table className="items">
-        <thead>
-          <tr>
-            <th className="c">Sl</th>
-            <th className="l">Product</th>
-            <th>MRP</th>
-            <th className="c">Qty</th>
-            <th>Total value</th>
-            <th>Total disc</th>
-            <th>Net pay</th>
-          </tr>
-        </thead>
-        <tbody>
-          {inv.lines.map((l, i) => (
-            <tr key={i}>
-              <td className="c">{i + 1}</td>
-              <td className="l">{l.name}</td>
-              <td>{money(l.mrp)}</td>
-              <td className="c">{l.qty}</td>
-              <td>{money(l.value)}</td>
-              <td>{money(l.discount)}</td>
-              <td>{money(l.net)}</td>
-            </tr>
-          ))}
-          <tr className="total">
-            <td className="l" colSpan={3}>
-              Total ({inv.lines.length} item{inv.lines.length === 1 ? "" : "s"})
-            </td>
-            <td className="c">{t.qty}</td>
-            <td>{money(t.value)}</td>
-            <td>{money(t.discount)}</td>
-            <td>{money(t.subTotal)}</td>
-          </tr>
-        </tbody>
-      </table>
-
+  const [first, ...rest] = pagesOf(inv.lines);
+  const pageCount = rest.length + 1;
+  const total = (
+    <tr className="total">
+      <td className="l" colSpan={3}>
+        Total ({inv.lines.length} item{inv.lines.length === 1 ? "" : "s"})
+      </td>
+      <td className="c">{t.qty}</td>
+      <td>{money(t.value)}</td>
+      <td>{money(t.discount)}</td>
+      <td>{money(t.subTotal)}</td>
+    </tr>
+  );
+  const ending = (
+    <>
       <section className="bottom">
         {/* left: what the shop owed before (if anything) · right: the amount of this invoice */}
         <div className="left">
@@ -282,10 +202,145 @@ function InvoiceSheet({ inv, data }: { inv: Invoice; data: Data }) {
         <div className="tysub">We are grateful for your order and your trust in {c.name}.</div>
       </div>
       <footer className="foot">
-        <span>Invoice #{inv.invoiceNo}</span>
-        <span>Printed {dateTime(data.printedAt)}</span>
+        <div>Printed {dateTime(data.printedAt)}</div>
+        <div className="note" lang="bn">
+          {NOTE}
+        </div>
       </footer>
-    </article>
+    </>
+  );
+  return (
+    <>
+      <article className="sheet">
+        <header className="top">
+          <div className="brand">
+            <div className="brandrow">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/Logo.png" alt="" className="logo" />
+              <div className="company">{c.name}</div>
+            </div>
+            <div className="contact">
+              {c.email && (
+                <div>
+                  <b>Email:</b> {c.email}
+                </div>
+              )}
+              {c.website && (
+                <div>
+                  <b>Website:</b> {c.website.replace(/^https?:\/\//, "")}
+                </div>
+              )}
+              {c.phone && (
+                <div>
+                  <b>Phone:</b> {c.phone}
+                </div>
+              )}
+              {c.address && (
+                <div>
+                  <b>Address:</b> {c.address}
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="invmeta">
+            <div className="title">INVOICE</div>
+            <table className="meta">
+              <tbody>
+                <tr>
+                  <th>Invoice no</th>
+                  <td>
+                    <b>{inv.invoiceNo}</b>
+                  </td>
+                </tr>
+                <tr>
+                  <th>Order date</th>
+                  <td>{dateTime(inv.orderedAt)}</td>
+                </tr>
+                <tr>
+                  <th>Delivery date</th>
+                  <td>{inv.dispatchedAt ? date(inv.dispatchedAt) : "—"}</td>
+                </tr>
+                <tr>
+                  <th>Payment</th>
+                  <td>
+                    <span className="pay">{PAY[inv.paymentStatus] ?? inv.paymentStatus}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            {(inv.status === "CANCELLED" || inv.status === "RETURNED") && <div className="void">{inv.status}</div>}
+          </div>
+        </header>
+
+        <section className="row2">
+          <div className="box deliv">
+            <div className="boxhead">Delivery details</div>
+            <table className="kv">
+              <tbody>
+                {inv.customer.shop && (
+                  <tr>
+                    <th>Shop</th>
+                    <td>
+                      <b>{inv.customer.shop}</b>
+                    </td>
+                  </tr>
+                )}
+                <tr>
+                  <th>Customer</th>
+                  <td>
+                    {inv.customer.name} · {inv.customer.phone}
+                  </td>
+                </tr>
+                <tr>
+                  <th>Address</th>
+                  <td>{inv.customer.address}</td>
+                </tr>
+                {(inv.customer.area || inv.customer.route) && (
+                  <tr>
+                    <th>Area</th>
+                    <td>{[inv.customer.area, inv.customer.route && `Route ${inv.customer.route}`].filter(Boolean).join(" · ")}</td>
+                  </tr>
+                )}
+                {inv.deliveryMan && (
+                  <tr>
+                    <th>Delivery man</th>
+                    <td>
+                      {inv.deliveryMan.name} · {inv.deliveryMan.phone}
+                    </td>
+                  </tr>
+                )}
+                {inv.marketer && (
+                  <tr>
+                    <th>Marketing</th>
+                    <td>
+                      {inv.marketer.name} · {inv.marketer.phone}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <Codes link={link} />
+        </section>
+
+        <Items lines={first} from={0} total={rest.length ? null : total} />
+        {rest.length ? <div className="more">Page 1 of {pageCount} · continued on the next page</div> : ending}
+      </article>
+      {rest.map((lines, i) => (
+        <article className="sheet" key={i}>
+          {/* a loose second page can still be matched to its invoice */}
+          <div className="conthead">
+            <b>Invoice no {inv.invoiceNo}</b>
+            <span>{inv.customer.shop || inv.customer.name}</span>
+            <span>
+              Page {i + 2} of {pageCount}
+            </span>
+          </div>
+          <Items lines={lines} from={(i + 1) * PER_PAGE} total={i === rest.length - 1 ? total : null} />
+          {i === rest.length - 1 ? ending : <div className="more">Continued on the next page</div>}
+        </article>
+      ))}
+    </>
   );
 }
 
@@ -296,15 +351,7 @@ export default function PrintInvoices() {
   }, []);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
-  const [size, setSize] = useState(100);
   const printed = useRef(false);
-
-  useEffect(() => {
-    try {
-      const s = Number(localStorage.getItem(SIZE_KEY));
-      if (SIZES.includes(s)) setSize(s);
-    } catch {}
-  }, []);
 
   useEffect(() => {
     if (!ids.length) {
@@ -328,27 +375,12 @@ export default function PrintInvoices() {
     Promise.all(imgs).then(() => setTimeout(() => window.print(), 300));
   }, [data]);
 
-  const changeSize = (s: number) => {
-    setSize(s);
-    try {
-      localStorage.setItem(SIZE_KEY, String(s));
-    } catch {}
-  };
-
   return (
-    <div className="print-root" style={{ fontSize: `${(9 * size) / 100}pt` }}>
+    <div className="print-root">
       <style>{css}</style>
       <div className="toolbar no-print">
         <b>{data ? `${data.invoices.length} invoice${data.invoices.length === 1 ? "" : "s"} · A5` : "Invoices"}</b>
         <span className="grow" />
-        <span>Size</span>
-        <button disabled={size <= SIZES[0]} onClick={() => changeSize(SIZES[Math.max(0, SIZES.indexOf(size) - 1)])}>
-          A−
-        </button>
-        <span className="pct">{size}%</span>
-        <button disabled={size >= SIZES.at(-1)!} onClick={() => changeSize(SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(size) + 1)])}>
-          A+
-        </button>
         <button className="primary" disabled={!data} onClick={() => window.print()}>
           Print
         </button>
@@ -358,7 +390,9 @@ export default function PrintInvoices() {
       {data && data.invoices.length < ids.length && (
         <p className="err no-print">{ids.length - data.invoices.length} of the chosen orders were not found (deleted?) and are left out.</p>
       )}
-      {data?.invoices.map((inv) => <InvoiceSheet key={inv.id} inv={inv} data={data} />)}
+      {data?.invoices.map((inv) => (
+        <InvoiceSheet key={inv.id} inv={inv} data={data} />
+      ))}
     </div>
   );
 }
@@ -366,13 +400,12 @@ export default function PrintInvoices() {
 const css = `
 @page { size: A5 portrait; margin: 8mm 7mm; }
 html, body { background: #e5e7eb; }
-.print-root { color: #000; font-family: Arial, Helvetica, sans-serif; line-height: 1.3; padding-bottom: 2em; }
+.print-root { font-size: 8.5pt; color: #000; font-family: Arial, Helvetica, sans-serif; line-height: 1.3; padding-bottom: 2em; }
 .print-root .toolbar { position: sticky; top: 0; z-index: 5; display: flex; gap: .6em; align-items: center; padding: .7em 1em; background: #fff; border-bottom: 1px solid #ddd; font-size: 11pt; }
 .print-root .toolbar .grow { flex: 1; }
 .print-root .toolbar button { border: 1px solid #0F9D8F; color: #0F9D8F; background: #fff; border-radius: .4em; padding: .3em .8em; cursor: pointer; font-weight: 600; }
 .print-root .toolbar button.primary { background: #0F9D8F; color: #fff; }
 .print-root .toolbar button:disabled { opacity: .4; cursor: default; }
-.print-root .toolbar .pct { min-width: 3em; text-align: center; }
 .print-root .err { margin: 1.5em auto; max-width: 40em; color: #b91c1c; background: #fef2f2; padding: .8em 1em; border-radius: .4em; font-size: 11pt; }
 .print-root .wait { text-align: center; margin-top: 3em; font-size: 11pt; color: #555; }
 /* the invoice itself: black on white only */
@@ -401,7 +434,7 @@ html, body { background: #e5e7eb; }
 .sheet .codes .qr { width: 5.6em; height: 5.6em; flex: none; display: block; }
 .sheet .codes .qr svg { width: 100%; height: 100%; display: block; }
 .sheet table.items { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.sheet table.items th, .sheet table.items td { border: 1px solid #000; padding: .25em .35em; text-align: right; }
+.sheet table.items th, .sheet table.items td { border: 1px solid #000; padding: .12em .35em; text-align: right; }
 .sheet table.items thead th { font-size: .88em; white-space: nowrap; font-weight: 700; border-bottom: 2px solid #000; }
 .sheet table.items .l { text-align: left; }
 .sheet table.items .c { text-align: center; }
@@ -422,7 +455,10 @@ html, body { background: #e5e7eb; }
 .sheet .thanks .ty { font-size: 1.7em; font-weight: 800; letter-spacing: .04em; font-family: Georgia, "Times New Roman", serif; font-style: italic; }
 .sheet .thanks .tysub { font-size: .82em; margin-top: .1em; }
 .sheet .signline { border-top: 1px solid #000; margin-bottom: .2em; }
-.sheet .foot { display: flex; justify-content: space-between; margin-top: auto; padding-top: .8em; font-size: .78em; }
+.sheet .foot { margin-top: auto; padding-top: .8em; font-size: .78em; text-align: center; break-inside: avoid; }
+.sheet .foot .note { margin-top: .35em; font-size: 1.35em; font-weight: 700; }
+.sheet .more { margin-top: .5em; text-align: right; font-size: .82em; }
+.sheet .conthead { display: flex; justify-content: space-between; gap: 1em; padding-bottom: .35em; margin-bottom: .6em; border-bottom: 2px solid #000; }
 @media print {
   html, body { background: #fff; }
   .no-print { display: none !important; }
