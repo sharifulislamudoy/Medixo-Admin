@@ -4,11 +4,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, History } from "lucide-react";
+import { dayText, slotName, type Slot } from "@/lib/delivery-slot";
 
 type Row = {
   id: string;
   prNumber: string;
   state: "DRAFT" | "OPEN" | "CLOSED";
+  deliverySlot: Slot | null;
+  deliveryDay: string | null;
   createdAt: string;
   opensAt: string | null;
   closedAt: string | null;
@@ -139,6 +142,7 @@ export default function BuyingHistoryPage() {
                       {r.state === "OPEN" ? "Open" : "Preparing"}
                     </span>
                   )}
+                  {r.deliveryDay && <span className="block text-xs text-gray-500">{slotName(r.deliverySlot)} delivery, {dayText(r.deliveryDay)}</span>}
                 </td>
                 <td className="px-4 py-3 text-right">{r.products}</td>
                 <td className="px-4 py-3 text-right">{r.suppliers}</td>

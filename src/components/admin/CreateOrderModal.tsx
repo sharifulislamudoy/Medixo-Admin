@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
+import { dhakaDay, type Slot } from "@/lib/delivery-slot";
 import { Minus, Plus, Search, Store, Trash2, X } from "lucide-react";
 
 type Shop = { id: string; name: string; shopName: string | null; phone: string; address: string; deliveryCode: { code: string } | null };
@@ -40,6 +41,8 @@ export default function CreateOrderModal({ onClose, onCreated }: { onClose: () =
   const [prodQ, setProdQ] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
+  const [day, setDay] = useState(dhakaDay());
+  const [slot, setSlot] = useState<Slot | null>(null);
   const shops = useSearch<Shop>((q) => `/api/admin/orders/customer-search?q=${encodeURIComponent(q)}`, (d) => d, shopQ);
   const products = useSearch<Product>((q) => `/api/admin/products/search?search=${encodeURIComponent(q)}`, (d) => d.products ?? [], prodQ);
   const total = lines.reduce((s, l) => s + l.sellPrice * l.quantity, 0);
@@ -53,12 +56,13 @@ export default function CreateOrderModal({ onClose, onCreated }: { onClose: () =
   const create = async () => {
     if (!shop) return toast.error("Choose the shop");
     if (!lines.length) return toast.error("Add at least one product");
+    if (!day || !slot) return toast.error("Choose the delivery date, and Morning or Evening");
     setBusy(true);
     try {
       const r = await fetch("/api/admin/orders/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: shop.id, items: lines.map((l) => ({ id: l.id, quantity: l.quantity })) }),
+        body: JSON.stringify({ userId: shop.id, items: lines.map((l) => ({ id: l.id, quantity: l.quantity })), deliveryDay: day, deliverySlot: slot }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.message || d.error || "Could not create the order");
@@ -172,6 +176,23 @@ export default function CreateOrderModal({ onClose, onCreated }: { onClose: () =
                 </tbody>
               </table>
             )}
+          </div>
+        </div>
+        <div className="px-6 pb-5">
+          <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="order-delivery-day">Delivery</label>
+          <div className="flex flex-wrap gap-2">
+            <input id="order-delivery-day" type="date" min={dhakaDay()} value={day} onChange={(e) => setDay(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-black outline-none focus:border-[#0F9D8F]" />
+            {(["MORNING", "EVENING"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={slot === s}
+                onClick={() => setSlot(s)}
+                className={`rounded-lg border px-4 py-2 text-sm font-medium ${slot === s ? "border-[#0F9D8F] bg-[#0F9D8F]/10 text-[#0B7A6F]" : "border-gray-300 text-gray-700 hover:bg-gray-50"}`}
+              >
+                {s === "MORNING" ? "Morning" : "Evening"}
+              </button>
+            ))}
           </div>
         </div>
         <div className="flex items-center justify-between border-t px-6 py-4">
