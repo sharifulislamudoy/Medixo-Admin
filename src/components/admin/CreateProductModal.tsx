@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import Modal from "@/components/ui/Modal";
 import toast from "react-hot-toast";
 import ImagePickerField from "@/components/media/ImagePickerField";
+import { LIMIT_ERROR, parseLimit } from "@/components/admin/BulkLimitModal";
 import PriceFields, { belowMinimum, priceBody, priceErrors, type PriceForm } from "@/components/admin/PriceFields";
 
 export const productCategories = [
@@ -36,6 +37,7 @@ const emptyForm = {
   brandName: "",
   image: "",
   stock: "0",
+  orderLimit: "5",
 };
 
 const inputClass =
@@ -74,6 +76,7 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
       toast.error("Please fill all required fields");
       return;
     }
+    if (parseLimit(form.orderLimit) === null) return void toast.error(LIMIT_ERROR);
     const errs = priceErrors(prices);
     if (errs.length) return void toast.error(errs[0]);
     if (belowMinimum(prices, minMargin) && !confirm(`Sell price is under cost + ${minMargin}% minimum profit. Save anyway?`)) return;
@@ -194,6 +197,13 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Stock Quantity</label>
             <input type="number" min="0" name="stock" value={form.stock} onChange={handleChange} className={inputClass} />
+          </div>
+
+          {/* Order limit */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Order limit</label>
+            <input type="number" min="1" max="9999" step="1" name="orderLimit" value={form.orderLimit} onChange={handleChange} className={inputClass} />
+            <p className="mt-1 text-xs text-gray-500">The most one shop can order for one delivery.</p>
           </div>
 
           {/* Submit */}
