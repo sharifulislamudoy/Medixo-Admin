@@ -35,7 +35,7 @@ export default function ProductViewModal({ product, onClose }: { product: ViewPr
     ["Category", product.category.replace(/_/g, " ")],
     ["Company", product.brand?.name || "—"],
     ["Generic", product.generic?.name || "—"],
-    ["Order limit", `${product.orderLimit} per shop, per delivery`],
+    ["Order limit", `${product.orderLimit} per shop at a time`],
     ["MRP", product.mrp > 0 ? money(product.mrp) : "—"],
     ["Cost", product.costPrice > 0 ? money(product.costPrice) : "—"],
     ["Sell price", product.sellPrice > 0 ? money(product.sellPrice) : <span key="sp" className="text-red-600">Not set</span>],

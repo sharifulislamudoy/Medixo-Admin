@@ -181,7 +181,7 @@ export default function EditProductModal({ isOpen, onClose, onSuccess, productId
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">Order limit</label>
               <input type="number" min="1" max="9999" step="1" name="orderLimit" value={form.orderLimit} onChange={handleChange} className={inputClass} />
-              <p className="mt-1 text-xs text-gray-500">The most one shop can order for one delivery.</p>
+              <p className="mt-1 text-xs text-gray-500">The most one shop can order until earlier orders are delivered.</p>
             </div>
 
             <PriceFields value={prices} onChange={setPrices} minMargin={product.analysis.minMargin} />

@@ -203,7 +203,7 @@ export default function CreateProductModal({ isOpen, onClose, onSuccess }: Props
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Order limit</label>
             <input type="number" min="1" max="9999" step="1" name="orderLimit" value={form.orderLimit} onChange={handleChange} className={inputClass} />
-            <p className="mt-1 text-xs text-gray-500">The most one shop can order for one delivery.</p>
+            <p className="mt-1 text-xs text-gray-500">The most one shop can order until earlier orders are delivered.</p>
           </div>
 
           {/* Submit */}

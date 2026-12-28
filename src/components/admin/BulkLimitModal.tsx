@@ -48,7 +48,7 @@ export default function BulkLimitModal({ isOpen, onClose, target, targetLabel, o
       <form onSubmit={save} className="p-2 text-left">
         <h2 className="text-xl font-bold text-gray-800">Set order limit</h2>
         <p className="mt-2 rounded-lg bg-gray-50 px-3 py-2 text-sm font-medium text-gray-700">{targetLabel}</p>
-        <label className="mt-4 block text-sm font-medium text-gray-700" htmlFor="bulk-limit">Maximum per shop for one delivery</label>
+        <label className="mt-4 block text-sm font-medium text-gray-700" htmlFor="bulk-limit">Maximum per shop, all undelivered orders together</label>
         <input
           id="bulk-limit"
           type="number"
