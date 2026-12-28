@@ -33,6 +33,7 @@ const NAV: Entry[] = [
     icon: Truck,
     items: [
       { name: "Orders", href: "/dashboard/admin/orders" },
+      { name: "Packing list", href: "/dashboard/admin/packing" },
       { name: "Live map", href: "/dashboard/admin/live-map" },
       { name: "Shipment", href: "/dashboard/admin/delivery-shipment" },
       { name: "Delivery Route", href: "/dashboard/admin/delivery-route" },
