@@ -19,7 +19,7 @@ export default function CustomerAlertsCard() {
     { href: "/dashboard/admin/dues", icon: Wallet, n: `৳${d.totals.due.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`, label: "money due", sub: `${d.totals.withDue} shop(s)`, tone: "text-amber-800 bg-amber-50" },
   ];
   return (
-    <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+    <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
       {items.map(({ href, icon: Icon, n, label, sub, tone }) => (
         <Link key={href} href={href} className="flex items-center gap-4 rounded-xl bg-white p-4 shadow-sm transition hover:shadow-md">
           <span className={`rounded-xl p-3 ${tone}`}>

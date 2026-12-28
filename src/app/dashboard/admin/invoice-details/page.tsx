@@ -4,10 +4,11 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { FileText, Printer } from "lucide-react";
+import PhoneInput, { isFullPhone } from "@/components/PhoneInput";
 
 const FIELDS = [
   { k: "invoiceCompany", label: "Company name", max: 80, placeholder: "Medixo", wide: false },
-  { k: "invoicePhone", label: "Phone", max: 60, placeholder: "019953222033", wide: false },
+  { k: "invoicePhone", label: "Phone", max: 60, placeholder: "", wide: false },
   { k: "invoiceAddress", label: "Address", max: 200, placeholder: "747, East Jurain, Dhaka 1204", wide: true },
   { k: "invoiceEmail", label: "Email", max: 100, placeholder: "office.medixo@gmail.com", wide: false },
   { k: "invoiceWebsite", label: "Website (printed)", max: 120, placeholder: "https://medixo.vercel.app", wide: false },
@@ -34,6 +35,8 @@ export default function InvoiceDetails() {
 
   const dirty = (Object.keys(f) as Key[]).some((k) => String(saved[k] ?? "") !== f[k]);
   const save = async () => {
+    // (an old number that does not fit does not stop the other details from being saved)
+    if (f.invoicePhone && f.invoicePhone !== saved.invoicePhone && !isFullPhone(f.invoicePhone)) return toast.error("Phone: enter exactly 10 digits after +880");
     setBusy(true);
     // the other settings go back exactly as they are
     const fresh = await fetch("/api/admin/settings", { cache: "no-store" }).then((r) => r.json()).catch(() => saved);
@@ -48,25 +51,32 @@ export default function InvoiceDetails() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-3xl font-bold text-gray-800">
+        <h1 className="flex items-center gap-2 text-2xl sm:text-3xl font-bold text-gray-800">
           <FileText className="text-[#0F9D8F]" /> Invoice details
         </h1>
         <p className="mt-1 text-sm text-gray-600">Printed at the top of every invoice (Orders → Bulk actions → Print invoice).</p>
       </div>
 
-      <section className="space-y-4 rounded-xl bg-white p-6 shadow">
+      <section className="space-y-4 rounded-xl bg-white p-4 sm:p-6 shadow">
         <h2 className="text-lg font-semibold text-gray-800">Company</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {FIELDS.map((x) => (
             <label key={x.k} className={`text-sm text-gray-700 ${x.wide ? "sm:col-span-2" : ""}`}>
               {x.label}
-              <input className={input} maxLength={x.max} placeholder={x.placeholder} value={f[x.k]} onChange={(e) => setF({ ...f, [x.k]: e.target.value })} />
+              {x.k === "invoicePhone" ? (
+                <>
+                  <PhoneInput className={input} autoComplete="off" value={f.invoicePhone} onChange={(invoicePhone) => setF((old) => old && { ...old, invoicePhone })} />
+                  {f.invoicePhone && !isFullPhone(f.invoicePhone) && <span className="mt-1 block text-xs text-red-600">Enter exactly 10 digits after +880.</span>}
+                </>
+              ) : (
+                <input className={input} maxLength={x.max} placeholder={x.placeholder} value={f[x.k]} onChange={(e) => setF({ ...f, [x.k]: e.target.value })} />
+              )}
             </label>
           ))}
         </div>
       </section>
 
-      <section className="space-y-3 rounded-xl bg-white p-6 shadow">
+      <section className="space-y-3 rounded-xl bg-white p-4 sm:p-6 shadow">
         <h2 className="text-lg font-semibold text-gray-800">Barcode link</h2>
         <label className="block text-sm text-gray-700">
           Customer website (the barcode and QR on the invoice open this site)

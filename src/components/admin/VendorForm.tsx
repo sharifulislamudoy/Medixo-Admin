@@ -4,6 +4,7 @@
 import { FormEvent, useState } from "react";
 import toast from "react-hot-toast";
 import { Building2, Landmark, Smartphone, StickyNote, User } from "lucide-react";
+import PhoneInput from "@/components/PhoneInput";
 
 export type Vendor = {
   id: string;
@@ -43,7 +44,7 @@ function Section({ icon: Icon, title, hint, children }: { icon: typeof User; tit
         <Icon size={15} className="text-[#0F9D8F]" /> {title}
       </legend>
       {hint && <p className="-mt-1 mb-3 text-xs text-gray-500">{hint}</p>}
-      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div>
     </fieldset>
   );
 }
@@ -90,7 +91,7 @@ export default function VendorForm({ vendor, onSaved, onCancel }: { vendor?: Ven
         </label>
         <label className={label}>
           Phone
-          <input name="phone" inputMode="tel" defaultValue={v?.phone ?? ""} className={input} placeholder="01XXXXXXXXX" />
+          <PhoneInput name="phone" autoComplete="off" defaultValue={v?.phone ?? ""} className={input} />
         </label>
         <label className={label}>
           Email
@@ -144,7 +145,7 @@ export default function VendorForm({ vendor, onSaved, onCancel }: { vendor?: Ven
         </label>
         <label className={label}>
           Number
-          <input name="mobileBankingNumber" inputMode="tel" disabled={!mb} required={!!mb} defaultValue={v?.mobileBankingNumber ?? ""} className={input + " font-mono disabled:bg-gray-50"} placeholder="01XXXXXXXXX" />
+          <PhoneInput name="mobileBankingNumber" autoComplete="off" disabled={!mb} required={!!mb} defaultValue={v?.mobileBankingNumber ?? ""} className={input + " disabled:bg-gray-50"} />
         </label>
       </Section>
 

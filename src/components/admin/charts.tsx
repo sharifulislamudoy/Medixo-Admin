@@ -175,7 +175,7 @@ export function DonutChart({ slices, total, center, empty = "Nothing to show" }:
             onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
             <span className="inline-flex min-w-0 items-center gap-1.5 text-gray-700">
               <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: color(i) }} />
-              <span className="truncate">{s.label}{s.note ? <span className="text-gray-400"> · {s.note}</span> : null}</span>
+              <span className="min-w-0 break-words">{s.label}{s.note ? <span className="text-gray-400"> · {s.note}</span> : null}</span>
             </span>
             <span className="shrink-0 tabular-nums text-gray-800">
               <b>{Math.round((s.value / sum) * 1000) / 10}%</b> <span className="text-gray-500">{tk(s.value)}</span>

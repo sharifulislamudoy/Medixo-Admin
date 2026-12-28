@@ -1,6 +1,7 @@
 "use client";
 // All-time visits: which products and which pages were opened on the customer site.
 // Without userId it covers every shop; with userId only that shop.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { shopPageName } from "@/lib/shop-pages";
@@ -99,7 +100,7 @@ export default function VisitHistory({ userId }: { userId?: string }) {
         <p className="py-8 text-center text-sm text-gray-500">{needle ? "Nothing matches your search." : `No ${tab === "products" ? "product" : "page"} visits recorded yet.`}</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200 text-sm">
+          <ResponsiveTable className="min-w-full divide-y divide-gray-200 text-sm">
             <thead>
               <tr className="text-xs font-medium uppercase text-gray-500">
                 <th className="py-2 pr-3 text-left">{tab === "products" ? "Product" : "Page"}</th>
@@ -127,7 +128,7 @@ export default function VisitHistory({ userId }: { userId?: string }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ResponsiveTable>
           {rows.length > limit && (
             <button onClick={() => setLimit((n) => n + STEP)} className="mt-3 w-full rounded-lg border border-gray-300 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
               Show more ({rows.length - limit} left)

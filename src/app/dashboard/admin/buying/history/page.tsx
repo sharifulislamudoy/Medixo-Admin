@@ -1,6 +1,7 @@
 "use client";
 // Admin > Buying history: every buying list (old procurements too), newest first.
 // Open one to see who supplied what at what rate, receive goods, exchanges and boxes that did not come.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, History } from "lucide-react";
@@ -54,7 +55,7 @@ export default function BuyingHistoryPage() {
   const total = (k: keyof Row) => shown.reduce((s, r) => s + (r[k] as number), 0);
 
   return (
-    <div className="space-y-5 p-4 md:p-6">
+    <div className="space-y-5 xl:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link href="/dashboard/admin/buying" className="mb-1 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800">
@@ -101,7 +102,7 @@ export default function BuyingHistoryPage() {
       )}
 
       <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
-        <table className="w-full min-w-[1000px] text-sm">
+        <ResponsiveTable className="w-full min-w-[1000px] text-sm">
           <thead className="border-b bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
             <tr>
               <th className="px-4 py-3">Date</th>
@@ -158,7 +159,7 @@ export default function BuyingHistoryPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </ResponsiveTable>
       </div>
     </div>
   );

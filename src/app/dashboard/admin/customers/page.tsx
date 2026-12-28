@@ -1,6 +1,7 @@
 "use client";
 // Admin > Customers: who orders how much and when, who is slowing down or has gone quiet,
 // who owes money. Click a shop for month / day totals, payments and orders.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import CustomerDetail from "@/components/admin/CustomerDetail";
@@ -97,12 +98,12 @@ export default function CustomersPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-3xl font-bold text-gray-800">Customers</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Customers</h1>
         <p className="text-sm text-gray-500">Amounts are delivered orders (after returns). Activity and tier are worked out automatically every time you open this page. Tier = last finished month (rules in Settings).</p>
       </div>
 
       {data && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           <Card label={`Ordered ${data.from} → ${data.to}`} value={tk(data.totals.range)} />
           <Card label="Money due (all shops)" value={tk(data.totals.due)} sub={`${data.totals.withDue} shop(s)`} tone="amber" onClick={() => setDueOnly(true)} />
           <Card label="Inactive" value={String(data.counts.INACTIVE ?? 0)} sub={`no order for ${data.inactiveAfterDays}+ days`} tone="red" onClick={() => setStatus("INACTIVE")} />
@@ -154,7 +155,7 @@ export default function CustomersPage() {
       </div>
 
       <div className="overflow-x-auto rounded-xl bg-white shadow">
-        <table className="w-full min-w-[1100px] text-sm">
+        <ResponsiveTable className="w-full min-w-[1100px] text-sm">
           <thead>
             <tr className="border-b bg-gray-50 text-xs text-gray-600">
               {th("shopName", "Shop", false)}
@@ -219,7 +220,7 @@ export default function CustomersPage() {
               </tr>
             )}
           </tbody>
-        </table>
+        </ResponsiveTable>
       </div>
 
       <CustomerDetail id={open} onClose={() => setOpen(null)} onChanged={() => void load()} />
@@ -232,7 +233,7 @@ function Card({ label, value, sub, tone, onClick }: { label: string; value: stri
   return (
     <button onClick={onClick} disabled={!onClick} className="rounded-xl bg-white p-4 text-left shadow-sm disabled:cursor-default">
       <div className="text-xs text-gray-500">{label}</div>
-      <div className={`mt-1 text-2xl font-bold ${t}`}>{value}</div>
+      <div className={`mt-1 text-lg font-bold sm:text-2xl ${t}`}>{value}</div>
       {sub && <div className="text-xs text-gray-500">{sub}</div>}
     </button>
   );

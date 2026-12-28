@@ -1,5 +1,6 @@
 "use client";
 // Admin > Product demand: which products shops order, how much, how often, and whether it is growing.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Flame, Search, TrendingDown, TrendingUp, X } from "lucide-react";
 
@@ -141,7 +142,7 @@ export default function DemandPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-3xl font-bold text-gray-800">Product demand</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Product demand</h1>
         <p className="text-sm text-gray-500">
           What shops order (ordered − their own returns), how many shops, on how many days, and against the same number of days before. Open days = days any shop ordered.
         </p>
@@ -180,7 +181,7 @@ export default function DemandPage() {
       {error && <p className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
 
       {data && (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Top title="Most value" icon={<Flame size={16} className="text-orange-500" />} list={topValue} show={(r) => tk(r.value)} />
           <Top title="Growing fastest" icon={<TrendingUp size={16} className="text-green-600" />} list={rising} show={(r) => `+${r.trend}%`} />
           <Top title="Falling" icon={<TrendingDown size={16} className="text-red-600" />} list={falling} show={(r) => `${r.trend}%`} />
@@ -209,7 +210,7 @@ export default function DemandPage() {
       </div>
 
       <div className="overflow-x-auto rounded-xl bg-white shadow">
-        <table className="w-full min-w-[1050px] text-sm">
+        <ResponsiveTable className="w-full min-w-[1050px] text-sm">
           <thead>
             <tr className="border-b bg-gray-50 text-xs text-gray-600">
               {th("name", "Product", false)}
@@ -263,7 +264,7 @@ export default function DemandPage() {
               </tr>
             )}
           </tbody>
-        </table>
+        </ResponsiveTable>
       </div>
 
       {data && data.stopped.length > 0 && (

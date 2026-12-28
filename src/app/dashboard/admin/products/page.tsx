@@ -2,6 +2,7 @@
 // Admin > Products: product details AND prices in one list.
 // Filter by category / company / generic / price status, sort, tick products and change prices in bulk.
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { isExternalImage } from "@/lib/image-src";
@@ -14,6 +15,7 @@ import EditProductModal from "@/components/admin/EditProductModal";
 import ProductActionsMenu from "@/components/admin/ProductActionsMenu";
 import ProductViewModal from "@/components/admin/ProductViewModal";
 import BulkPriceModal, { type BulkTarget } from "@/components/admin/BulkPriceModal";
+import BulkLimitModal from "@/components/admin/BulkLimitModal";
 import ProductFilters, {
   describeFilters,
   emptyFilters,
@@ -39,6 +41,7 @@ interface Product {
   brand: { id: string; name: string } | null;
   image: string;
   stock: number;
+  orderLimit: number;
   status: boolean;
   createdAt: string;
   analysis: { status: string; margin: number | null; minMargin: number };
@@ -66,6 +69,7 @@ export default function AdminProductsPage() {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [allMatching, setAllMatching] = useState(false);
+  const [limitOpen, setLimitOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -184,15 +188,21 @@ export default function AdminProductsPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800">Products</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Products</h1>
           <p className="text-sm text-gray-500">Details and prices in one place. Products that need a price decision are listed in Pricing.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setBulkOpen(true)}
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#156A98] px-4 py-2 text-[#156A98] hover:bg-[#156A98]/5"
           >
             <Percent size={16} /> Bulk price change
+          </button>
+          <button
+            onClick={() => setLimitOpen(true)}
+            className="whitespace-nowrap rounded-lg border border-[#156A98] px-4 py-2 text-[#156A98] hover:bg-[#156A98]/5"
+          >
+            Set order limit
           </button>
           <button
             onClick={() => setIsCreateModalOpen(true)}
@@ -233,6 +243,9 @@ export default function AdminProductsPage() {
           <button onClick={() => setBulkOpen(true)} className="rounded bg-[#156A98] px-3 py-1 text-white">
             Change prices…
           </button>
+          <button onClick={() => setLimitOpen(true)} className="rounded bg-[#156A98] px-3 py-1 text-white">
+            Set order limit…
+          </button>
           <button
             onClick={() => {
               setSelected(new Set());
@@ -247,7 +260,7 @@ export default function AdminProductsPage() {
 
       <div className="relative overflow-x-auto rounded-xl bg-white shadow">
         {loading && <div className="absolute inset-0 z-10 flex items-start justify-center bg-white/60 pt-16"><div className="h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-[#0F9D8F]" /></div>}
-        <table className="w-full min-w-[1200px]">
+        <ResponsiveTable className="w-full min-w-[1200px]">
           <thead className="border-b bg-gray-100">
             <tr className="text-left text-xs font-medium uppercase text-gray-500">
               <th className="px-3 py-2">
@@ -260,6 +273,7 @@ export default function AdminProductsPage() {
               <th className="px-2 py-2">Company</th>
               <th className="px-2 py-2">Category</th>
               <th className="px-2 py-2">Stock</th>
+              <th className="px-2 py-2">Order limit</th>
               <th className="px-2 py-2">MRP</th>
               <th className="px-2 py-2">Sell price</th>
               <th className="px-2 py-2">Profit</th>
@@ -306,6 +320,7 @@ export default function AdminProductsPage() {
                   <td className="px-2 py-2 text-sm text-gray-600">{product.brand?.name || "—"}</td>
                   <td className="px-2 py-2 text-xs text-gray-600">{product.category.replace(/_/g, " ")}</td>
                   <td className={`px-2 py-2 text-sm font-medium ${product.stock < 0 ? "text-red-600" : "text-gray-700"}`}>{product.stock}</td>
+                  <td className="px-2 py-2 text-sm text-gray-700">{product.orderLimit}</td>
                   <td className="px-2 py-2 text-sm text-gray-600">{product.mrp > 0 ? taka(product.mrp) : "—"}</td>
                   <td className="px-2 py-2 text-sm">
                     {product.sellPrice > 0 ? (
@@ -338,7 +353,7 @@ export default function AdminProductsPage() {
               );
             })}
           </tbody>
-        </table>
+        </ResponsiveTable>
         {data && data.pages > 1 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm text-gray-600">
             <span>
@@ -364,6 +379,18 @@ export default function AdminProductsPage() {
       <BulkPriceModal
         isOpen={bulkOpen}
         onClose={() => setBulkOpen(false)}
+        target={bulkTarget}
+        targetLabel={bulkLabel}
+        onDone={() => {
+          setSelected(new Set());
+          setAllMatching(false);
+          void fetchProducts();
+        }}
+      />
+
+      <BulkLimitModal
+        isOpen={limitOpen}
+        onClose={() => setLimitOpen(false)}
         target={bulkTarget}
         targetLabel={bulkLabel}
         onDone={() => {

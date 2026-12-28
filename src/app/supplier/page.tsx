@@ -128,11 +128,10 @@ function Row({ item, sl, refresh }: { item: Item; sl: number; refresh: () => Pro
   const fOff = off(item.mrp, Number(fRate));
   const decided = f && f.status !== "PENDING";
 
-  // One row. Phone/tablet: [SL | product | requirement | your offer] fills the screen exactly;
-  // Forecast sits to the right and is reached by swiping (the whole list scrolls together).
-  // Computer (lg): everything visible, no scrolling.
+  // One row: [SL | product | requirement | your offer]. Forecast is one slim line under it on a phone or tablet
+  // and a column of its own on a computer (lg), so nothing ever scrolls sideways.
   return (
-    <li className={`grid grid-cols-[100cqw_14rem] lg:grid-cols-[minmax(0,1fr)_18rem] ${winning ? "bg-green-50/50" : "bg-white"}`}>
+    <li className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] ${winning ? "bg-green-50/50" : "bg-white"}`}>
       {/* main part */}
       <div className="min-w-0 px-2 py-2 sm:px-3 lg:px-4 lg:py-3">
         <div className="grid grid-cols-[1.1rem_minmax(0,1fr)_5.4rem_5.6rem] items-start gap-1.5 sm:grid-cols-[1.5rem_minmax(0,1fr)_7rem_9rem] sm:gap-3 lg:grid-cols-[2rem_minmax(0,1fr)_10rem_17rem] lg:gap-4">
@@ -192,14 +191,15 @@ function Row({ item, sl, refresh }: { item: Item; sl: number; refresh: () => Pro
               {winning ? `You get ${mine.allocated}/${mine.quantity}` : "Lower your rate to win"}
             </span>
           )}
-          {f && !decided && <span className="text-amber-700">Forecast sent →</span>}
+          {f && !decided && <span className="text-amber-700">Forecast sent</span>}
           {f?.status === "ACCEPTED" && <span className="text-green-700">Forecast: {f.acceptedQuantity} accepted</span>}
           {msg && <span className={msg.ok ? "text-green-700" : "text-red-600"}>{msg.text}</span>}
         </div>
       </div>
 
-      {/* Forecast (swipe right on a phone) */}
-      <div className="border-l border-dashed border-slate-200 bg-slate-50/60 px-2 py-2 lg:px-3 lg:py-3">
+      {/* Forecast */}
+      <div className="border-t border-dashed border-slate-200 bg-slate-50/60 px-2 py-1.5 sm:px-3 lg:border-l lg:border-t-0 lg:py-3">
+        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500 lg:hidden">Forecast (extra)</p>
         {decided ? (
           <p className={`rounded-lg px-2 py-1.5 text-[11px] ${f!.status === "ACCEPTED" ? "bg-green-50 text-green-800" : "bg-slate-100 text-slate-600"}`}>
             {f!.quantity} × {tk(f!.rate)}
@@ -212,15 +212,15 @@ function Row({ item, sl, refresh }: { item: Item; sl: number; refresh: () => Pro
               e.preventDefault();
               void sendForecast(Number(fQty));
             }}
-            className="grid grid-cols-[4rem_minmax(0,1fr)] gap-1 lg:grid-cols-[4.5rem_minmax(0,1fr)] lg:gap-1.5"
+            className="grid grid-cols-[4rem_minmax(0,1fr)_auto] gap-1.5 lg:grid-cols-[4.5rem_minmax(0,1fr)] lg:gap-1.5"
           >
             <input className={box} type="number" inputMode="numeric" min={1} step={1} value={fQty} onChange={(e) => setFQty(e.target.value)} placeholder="Extra" aria-label="Extra quantity" required />
             <input className={box} type="number" inputMode="decimal" min={0.01} step={0.01} value={fRate} onChange={(e) => setFRate(e.target.value)} placeholder="৳ Rate" aria-label="Rate for extra boxes" required />
-            <button disabled={!!busy} className="col-span-2 flex h-8 items-center justify-center rounded-lg border border-teal-600 px-2.5 text-xs font-medium text-teal-800 disabled:opacity-50" aria-label="Send forecast">
+            <button disabled={!!busy} className="lg:col-span-2 flex h-8 items-center justify-center whitespace-nowrap rounded-lg border border-teal-600 px-2.5 text-xs font-medium text-teal-800 disabled:opacity-50" aria-label="Send forecast">
               {busy === "forecast" ? "…" : f ? "Update forecast" : "Send forecast"}
             </button>
             {f && (
-              <button type="button" onClick={() => confirm("Take the forecast back?") && sendForecast(0)} className="col-span-2 text-[11px] text-slate-500 underline" aria-label="Take forecast back">
+              <button type="button" onClick={() => confirm("Take the forecast back?") && sendForecast(0)} className="col-span-full text-[11px] text-slate-500 underline" aria-label="Take forecast back">
                 Take back
               </button>
             )}
@@ -531,19 +531,16 @@ export default function SupplierPage() {
             {visible.length === 0 ? (
               <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">No products match these filters.</div>
             ) : (
-              // @container: rows are exactly as wide as this box (100cqw); Forecast is to the right → swipe
-              <div className="@container overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <div className="snap-x snap-mandatory overflow-x-auto overscroll-x-contain lg:overflow-visible">
-                  <div className="grid grid-cols-[100cqw_14rem] border-b border-slate-200 bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500 lg:grid-cols-[minmax(0,1fr)_18rem] lg:text-[11px]">
-                    <div className="grid snap-start grid-cols-[1.1rem_minmax(0,1fr)_5.4rem_5.6rem] gap-1.5 px-2 py-2 sm:grid-cols-[1.5rem_minmax(0,1fr)_7rem_9rem] sm:gap-3 sm:px-3 lg:grid-cols-[2rem_minmax(0,1fr)_10rem_17rem] lg:gap-4 lg:px-4">
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div>
+                  <div className="grid grid-cols-1 border-b border-slate-200 bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500 lg:grid-cols-[minmax(0,1fr)_18rem] lg:text-[11px]">
+                    <div className="grid grid-cols-[1.1rem_minmax(0,1fr)_5.4rem_5.6rem] gap-1.5 px-2 py-2 sm:grid-cols-[1.5rem_minmax(0,1fr)_7rem_9rem] sm:gap-3 sm:px-3 lg:grid-cols-[2rem_minmax(0,1fr)_10rem_17rem] lg:gap-4 lg:px-4">
                       <span>SL</span>
                       <span>Product</span>
                       <span>Requirement</span>
-                      <span className="flex items-center justify-between">
-                        Your offer <span className="font-normal normal-case text-teal-700 lg:hidden">swipe →</span>
-                      </span>
+                      <span>Your offer</span>
                     </div>
-                    <div className="snap-start border-l border-dashed border-slate-200 px-2 py-2 lg:px-3">Forecast (extra)</div>
+                    <div className="hidden border-l border-dashed border-slate-200 px-3 py-2 lg:block">Forecast (extra)</div>
                   </div>
                   <ul className="divide-y divide-slate-100">
                     {visible.map((item, i) => (

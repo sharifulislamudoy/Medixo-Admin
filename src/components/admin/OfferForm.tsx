@@ -216,7 +216,7 @@ export default function OfferForm({ shop: fixedShop, onDone }: { shop?: Shop | n
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2 text-gray-600">
+        <div className="flex flex-wrap items-center gap-2 text-gray-600">
           <input type="date" value={fromDay} min={dhaka()} onChange={(e) => e.target.value && setFromDay(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-black" />
           to
           <input type="date" value={toDay} min={fromDay} onChange={(e) => e.target.value && setToDay(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-black" />

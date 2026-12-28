@@ -3,6 +3,7 @@
 // Total = base salary + threshold bonus; threshold bonus = delivery % × what he delivered above his target.
 // The API works everything out (backend src/lib/rider-pay.ts); this page only shows it and
 // edits what goes in: delivery code, target, base salary and %.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import Modal from "@/components/ui/Modal";
@@ -60,7 +61,7 @@ export default function AdminDeliveryBoyPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800">Delivery Boy Earnings</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Delivery Boy Earnings</h1>
           <p className="text-sm text-gray-500">Base salary, plus a percentage of everything delivered above the monthly target. Press Edit to change the code, target, base salary or %.</p>
         </div>
         <label className="flex items-center gap-3 font-medium text-gray-700">
@@ -82,7 +83,7 @@ export default function AdminDeliveryBoyPage() {
       {error && <p className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
 
       <div className="overflow-x-auto rounded-xl bg-white shadow">
-        <table className="w-full min-w-[1040px]">
+        <ResponsiveTable className="w-full min-w-[1040px]">
           <thead className="border-b border-gray-200 bg-gray-50">
             <tr className="text-left text-xs font-medium uppercase tracking-wider text-gray-500">
               <th className={HEAD}>Delivery boy</th>
@@ -127,7 +128,7 @@ export default function AdminDeliveryBoyPage() {
               ))
             )}
           </tbody>
-        </table>
+        </ResponsiveTable>
       </div>
 
       <Modal isOpen={!!edit} onClose={() => setEdit(null)}>
@@ -194,7 +195,7 @@ function PayForm({ row, month, onClose, onSaved }: { row: Row; month: string; on
         </select>
         <span className="mt-1 block text-xs font-normal text-gray-500">Changes right away. Unfinished deliveries stay with the code; finished ones stay in this person&apos;s earnings.</span>
       </label>
-      <div className="grid gap-4 border-t border-gray-200 pt-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 border-t border-gray-200 pt-4 sm:grid-cols-2">
         <label className={label}>
           Monthly target (৳)
           <input type="number" min={0} step="0.01" required value={target} onChange={(e) => setTarget(e.target.value)} className={field} />

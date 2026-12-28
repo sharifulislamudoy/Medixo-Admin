@@ -34,16 +34,16 @@ export default async function AdminDashboardHome() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8">
+      <div className="mb-6 flex flex-col gap-4 xl:mb-8 2xl:flex-row 2xl:items-center 2xl:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
             Welcome back, {session.user.name}!
           </h1>
           <p className="text-gray-500 mt-1">
             Here's what's happening with your platform today.
           </p>
         </div>
-        <div className="flex gap-5">
+        <div className="flex flex-wrap gap-2 sm:gap-3">
           <ResetStoreButton />
           <SetCutoffTimeButton />
           <DispatchButton processingCount={processingOrders} />
@@ -55,7 +55,7 @@ export default async function AdminDashboardHome() {
       <ImageProblemsCard />
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 mb-6 xl:mb-8">
         <StatCard
           title="Total Users"
           value={totalUsers}
@@ -96,7 +96,7 @@ export default async function AdminDashboardHome() {
 
 function StatCard({ title, value, icon, color }: { title: string; value: number; icon: React.ReactNode; color: string }) {
   return (
-    <div className="bg-white rounded-lg shadow p-6 flex items-center justify-between">
+    <div className="bg-white rounded-lg shadow p-4 lg:p-6 flex items-center justify-between">
       <div>
         <p className="text-sm text-gray-500">{title}</p>
         <p className="text-2xl font-bold text-gray-800">{value}</p>

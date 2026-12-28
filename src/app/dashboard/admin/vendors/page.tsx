@@ -63,7 +63,7 @@ export default function Vendors() {
   const noBank = (vendors ?? []).filter((v) => !v.accountNumber && !v.mobileBankingNumber).length;
 
   return (
-    <div className="space-y-5 p-4 md:p-6">
+    <div className="space-y-5 xl:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-800">
@@ -99,7 +99,7 @@ export default function Vendors() {
       {!vendors && <p className="py-10 text-center text-sm text-gray-500">Loading…</p>}
       {vendors && !shown.length && <div className="rounded-xl border border-gray-200 bg-white p-10 text-center text-sm text-gray-500">No suppliers match.</div>}
 
-      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {shown.map((v) => (
           <article key={v.id} className="flex flex-col rounded-xl border border-gray-200 bg-white shadow-sm">
             <header className="flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-3">
@@ -117,7 +117,7 @@ export default function Vendors() {
               </button>
             </header>
 
-            <div className="grid flex-1 gap-3 px-4 py-3 text-sm sm:grid-cols-2">
+            <div className="grid grid-cols-1 flex-1 gap-3 px-4 py-3 text-sm sm:grid-cols-2">
               <div className="space-y-1 text-gray-600">
                 <p className="flex items-center gap-1.5">
                   <Phone size={13} className="text-gray-400" /> {v.phone || "—"}

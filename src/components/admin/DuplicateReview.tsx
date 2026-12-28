@@ -5,6 +5,7 @@
 //   Remove duplicates the earlier copy is cancelled ("Duplicate order", the shop sees why) and a repeated
 //                     product stays only in the latest order
 // When no shop is left, processing goes on by itself.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useState } from "react";
 import { AlertTriangle, Check, Copy, MapPin, Phone, Store, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -121,7 +122,7 @@ export default function DuplicateReview({
                 </div>
               </div>
 
-              <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {g.orders.map((o) => (
                   <div key={o.id} className={`rounded-xl border p-3 ${o.duplicateOf ? "border-red-300 bg-red-50/40" : "border-gray-200"}`}>
                     <div className="flex items-start justify-between gap-2">
@@ -139,7 +140,7 @@ export default function DuplicateReview({
                         <Copy size={13} /> Exactly the same as #{o.duplicateOf}
                       </div>
                     )}
-                    <table className="mt-2 w-full text-sm">
+                    <ResponsiveTable className="mt-2 w-full text-sm">
                       <tbody>
                         {o.lines.map((l, i) => (
                           <tr key={i} className={l.flag ? "bg-red-50 text-red-800" : "text-gray-700"}>
@@ -151,7 +152,7 @@ export default function DuplicateReview({
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </ResponsiveTable>
                   </div>
                 ))}
               </div>

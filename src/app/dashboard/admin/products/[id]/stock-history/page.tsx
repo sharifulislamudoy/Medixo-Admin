@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -165,7 +166,7 @@ export default function StockHistoryPage() {
       {/* History table */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className={`w-full min-w-[900px] ${loading ? "opacity-60" : ""}`}>
+          <ResponsiveTable className={`w-full min-w-[900px] ${loading ? "opacity-60" : ""}`}>
             <thead>
               <tr className="bg-[#156A98] text-left text-sm font-semibold text-white">
                 <th className="px-4 py-3">Type</th>
@@ -201,7 +202,7 @@ export default function StockHistoryPage() {
                 ))
               )}
             </tbody>
-          </table>
+          </ResponsiveTable>
         </div>
 
         {data.total > 0 && (
