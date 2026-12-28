@@ -2,6 +2,7 @@
 // Admin > Dues: who owes how much, and today's deliveries that were not fully paid.
 // The office receives every due here: Full paid (one click) or Part paid (the rest stays due),
 // by bank / bKash, cash at the office, or cash a delivery man brought.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CalendarClock, ChevronRight, Phone, Search, Wallet, X } from "lucide-react";
 import ReceivePayment, { tk } from "@/components/admin/ReceivePayment";
@@ -94,14 +95,14 @@ export default function DuesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-800">Dues</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Dues</h1>
         <p className="text-sm text-gray-500">
           A delivery man can take the order and the shop's old due at the door. Any other due is received here: by bank, cash at the office, or cash a delivery man brings. Every taka is in the shop's statement.
         </p>
       </div>
 
       {s && (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <button onClick={() => setTab("shops")} className={`rounded-xl bg-white p-5 text-left shadow ring-2 ${tab === "shops" ? "ring-[#0F9D8F]" : "ring-transparent"}`}>
             <p className="flex items-center gap-1.5 text-sm text-gray-500"><Wallet size={16} /> Total due</p>
             <p className="mt-1 text-3xl font-bold text-amber-700">{tk(s.totalDue)}</p>
@@ -156,7 +157,7 @@ export default function DuesPage() {
 
       {tab === "shops" ? (
         <div className="overflow-x-auto rounded-xl bg-white shadow">
-          <table className="w-full min-w-[820px]">
+          <ResponsiveTable className="w-full min-w-[820px]">
             <thead className="border-b bg-gray-50">
               <tr className="text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                 <th className="px-4 py-3">Shop</th>
@@ -215,11 +216,11 @@ export default function DuesPage() {
                 </tr>
               </tfoot>
             )}
-          </table>
+          </ResponsiveTable>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl bg-white shadow">
-          <table className="w-full min-w-[900px]">
+          <ResponsiveTable className="w-full min-w-[900px]">
             <thead className="border-b bg-gray-50">
               <tr className="text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                 <th className="px-4 py-3">Invoice</th>
@@ -267,7 +268,7 @@ export default function DuesPage() {
                 ))
               )}
             </tbody>
-          </table>
+          </ResponsiveTable>
         </div>
       )}
 

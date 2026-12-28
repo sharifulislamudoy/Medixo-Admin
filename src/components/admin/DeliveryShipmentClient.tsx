@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import DatePicker from "react-datepicker";
@@ -51,9 +52,9 @@ export default function DeliveryShipmentClient() {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="p-6"
+      className="xl:p-6"
     >
-      <h1 className="text-3xl font-bold text-gray-800 mb-6">
+      <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-6">
         Delivery Shipment Summary
       </h1>
 
@@ -69,31 +70,31 @@ export default function DeliveryShipmentClient() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <div className="bg-white rounded-xl shadow p-6 border-l-4 border-blue-500">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6 mb-6 xl:mb-8">
+        <div className="bg-white rounded-xl shadow p-3 sm:p-6 border-l-4 border-blue-500">
           <p className="text-sm font-medium text-gray-500 uppercase">Current Target</p>
-          <p className="text-3xl font-bold text-blue-600 mt-2">
+          <p className="text-base font-bold tabular-nums sm:text-2xl text-blue-600 mt-2">
             {formatCurrency(totalTarget)}
           </p>
           <p className="text-xs text-gray-400 mt-1">All SHIPPED orders</p>
         </div>
-        <div className="bg-white rounded-xl shadow p-6 border-l-4 border-green-500">
+        <div className="bg-white rounded-xl shadow p-3 sm:p-6 border-l-4 border-green-500">
           <p className="text-sm font-medium text-gray-500 uppercase">Delivered</p>
-          <p className="text-3xl font-bold text-green-600 mt-2">
+          <p className="text-base font-bold tabular-nums sm:text-2xl text-green-600 mt-2">
             {formatCurrency(totalDelivered)}
           </p>
           <p className="text-xs text-gray-400 mt-1">on selected date</p>
         </div>
-        <div className="bg-white rounded-xl shadow p-6 border-l-4 border-orange-500">
+        <div className="bg-white rounded-xl shadow p-3 sm:p-6 border-l-4 border-orange-500">
           <p className="text-sm font-medium text-gray-500 uppercase">Due</p>
-          <p className="text-3xl font-bold text-orange-600 mt-2">
+          <p className="text-base font-bold tabular-nums sm:text-2xl text-orange-600 mt-2">
             {formatCurrency(totalDue)}
           </p>
           <p className="text-xs text-gray-400 mt-1">from deliveries on selected date</p>
         </div>
-        <div className="bg-white rounded-xl shadow p-6 border-l-4 border-red-500">
+        <div className="bg-white rounded-xl shadow p-3 sm:p-6 border-l-4 border-red-500">
           <p className="text-sm font-medium text-gray-500 uppercase">Returned</p>
-          <p className="text-3xl font-bold text-red-600 mt-2">
+          <p className="text-base font-bold tabular-nums sm:text-2xl text-red-600 mt-2">
             {formatCurrency(totalReturned)}
           </p>
           <p className="text-xs text-gray-400 mt-1">on selected date</p>
@@ -109,7 +110,7 @@ export default function DeliveryShipmentClient() {
         <p className="text-gray-500">No data for this date.</p>
       ) : (
         <div className="bg-white rounded-xl shadow overflow-x-auto">
-          <table className="w-full min-w-[1000px]">
+          <ResponsiveTable className="w-full min-w-[1000px]">
             <thead className="bg-gray-100 border-b">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">
@@ -166,7 +167,7 @@ export default function DeliveryShipmentClient() {
                 </motion.tr>
               ))}
             </tbody>
-          </table>
+          </ResponsiveTable>
         </div>
       )}
     </motion.div>

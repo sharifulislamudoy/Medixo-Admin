@@ -85,7 +85,7 @@ export default function SetCutoffTimeButton() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl p-6 z-50 max-w-md w-full"
+              className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl p-4 sm:p-6 z-50 w-[calc(100%-1.5rem)] max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto"
             >
               <h3 className="text-lg font-bold text-gray-900 mb-4">Set Cutoff Time</h3>
               <p className="text-gray-600 mb-4">

@@ -3,6 +3,7 @@
 // discount per unit and profit, for each product. Pick the dates, a route, and delivered / not delivered yet.
 // The numbers come from the backend's src/lib/pnl.ts (exact to the paisa): every invoice discount is shared
 // over its products by value (the same % off each product), and profit = net sale − buying cost.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { Download, Search } from "lucide-react";
@@ -128,7 +129,7 @@ export default function ProfitLossPage() {
 
   return (
     <div className="space-y-5 text-gray-800">
-      <h1 className="text-3xl font-bold text-gray-800">Profit &amp; loss</h1>
+      <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Profit &amp; loss</h1>
 
       {/* filters: one row */}
       <div className="flex flex-wrap items-end gap-2 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
@@ -165,7 +166,7 @@ export default function ProfitLossPage() {
       ) : (
         <div className={`space-y-5 ${loading ? "opacity-60" : ""}`}>
           {/* five numbers */}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             <Tile title={open ? "Boxes ordered" : "Boxes sold"} value={tot.qty.toLocaleString("en-IN")} sub={`${tot.orders} ${open ? "open" : "delivered"} order${tot.orders === 1 ? "" : "s"}`} />
             <Tile title="Sale" value={money(tot.sale)} sub="at selling price" />
             <Tile title="Discount" value={money(tot.discount)} sub={tot.rounding ? `rounding ${money(tot.rounding)}` : "all offers"} />
@@ -189,7 +190,7 @@ export default function ProfitLossPage() {
               </button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-sm">
+              <ResponsiveTable className="w-full min-w-[760px] text-sm">
                 <thead>
                   <tr className="bg-[#156A98] text-left text-white">
                     <th className="px-4 py-3 font-semibold">Product</th>
@@ -244,7 +245,7 @@ export default function ProfitLossPage() {
                     </tr>
                   </tfoot>
                 )}
-              </table>
+              </ResponsiveTable>
             </div>
             {rows.length > limit && (
               <button onClick={() => setLimit((l) => l + 100)} className="w-full border-t border-gray-100 py-2.5 text-sm font-medium text-[#156A98] hover:bg-gray-50">
@@ -273,7 +274,7 @@ function Tile({ title, value, sub, tone }: { title: string; value: string; sub?:
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
       <div className="text-xs font-medium text-gray-500">{title}</div>
-      <div className={`mt-1 text-xl font-bold tabular-nums ${c}`}>{value}</div>
+      <div className={`mt-1 text-base font-bold tabular-nums sm:text-lg xl:text-xl ${c}`}>{value}</div>
       {sub && <div className="mt-0.5 text-[11px] text-gray-500">{sub}</div>}
     </div>
   );

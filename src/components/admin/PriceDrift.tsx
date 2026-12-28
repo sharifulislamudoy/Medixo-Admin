@@ -4,6 +4,7 @@
 // for that price). MRP comes from the product itself, so an MRP change needs no review.
 //   <PriceDriftReview productIds={[id]} onClose=… />  after editing a product
 //   <PriceDriftBanner />                               a reminder on Orders / Pricing while anything is waiting
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
@@ -105,7 +106,7 @@ export function PriceDriftReview({ productIds, onClose, onDone }: { productIds?:
                     new sell price <b className="text-gray-900">{tk(g[0].newPrice)}</b> · MRP {tk(g[0].product.mrp)}
                   </div>
                 </div>
-                <table className="w-full text-sm">
+                <ResponsiveTable className="w-full text-sm">
                   <thead className="text-left text-xs uppercase text-gray-500">
                     <tr>
                       <th className="w-8 py-1"></th>
@@ -149,7 +150,7 @@ export function PriceDriftReview({ productIds, onClose, onDone }: { productIds?:
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </ResponsiveTable>
               </div>
             ))}
           </div>

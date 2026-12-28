@@ -111,7 +111,7 @@ export default function LiveMapPage() {
     <div className="space-y-4 text-gray-800">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Live map</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold">Live map</h1>
           <p className="text-sm text-gray-500">Delivery men show here while their app is open. Lines go to each one&apos;s nearest waiting shop.</p>
         </div>
         <div className="flex gap-2">
@@ -123,7 +123,7 @@ export default function LiveMapPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
         <div>
           {reviewing && (
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">

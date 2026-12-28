@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
@@ -120,7 +121,7 @@ export default function DeliveryCodeTable({ onEdit, onRefresh }: Props) {
   if (loading) {
     return (
       <div className="bg-white rounded-lg shadow overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
+        <ResponsiveTable className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Delivery Code</th>
@@ -131,7 +132,7 @@ export default function DeliveryCodeTable({ onEdit, onRefresh }: Props) {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">{skeletonRows}</tbody>
-        </table>
+        </ResponsiveTable>
       </div>
     );
   }
@@ -139,7 +140,7 @@ export default function DeliveryCodeTable({ onEdit, onRefresh }: Props) {
   return (
     <>
       <div className="bg-white rounded-lg shadow overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
+        <ResponsiveTable className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Delivery Code</th>
@@ -232,7 +233,7 @@ export default function DeliveryCodeTable({ onEdit, onRefresh }: Props) {
               </tr>
             )}
           </tbody>
-        </table>
+        </ResponsiveTable>
       </div>
 
       {/* Delete Confirmation Modal */}

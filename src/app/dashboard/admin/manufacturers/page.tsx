@@ -92,7 +92,7 @@ export default function ManufacturerLogosPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {c.logo ? <img src={c.logo} alt="" loading="lazy" className="h-full w-full object-contain" /> : <ImagePlus size={24} />}
               </button>
-              <p className="mt-2 text-sm font-medium text-gray-900">{c.name}</p>
+              <p className="mt-2 break-words text-sm font-medium text-gray-900">{c.name}</p>
               <div className="mt-auto flex items-center justify-between pt-1 text-xs text-gray-500">
                 {c.count} product(s)
                 {c.logo && (

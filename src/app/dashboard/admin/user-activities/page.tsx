@@ -152,7 +152,7 @@ export default async function AdminUserActivitiesPage() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-800">User Activities</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">User Activities</h1>
         <p className="text-gray-500 mt-1">
           Today's activity for shop owners, and every product and page they have visited. Rate checkers are flagged in red.
         </p>

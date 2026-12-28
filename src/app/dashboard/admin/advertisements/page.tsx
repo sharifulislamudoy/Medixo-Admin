@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
@@ -83,8 +84,8 @@ export default function AdminAdvertisementsPage() {
       animate={{ opacity: 1, y: 0 }}
       className="space-y-6"
     >
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-gray-800">Advertisements</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Advertisements</h1>
         <motion.button
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
@@ -96,7 +97,7 @@ export default function AdminAdvertisementsPage() {
       </div>
 
       <div className="bg-white rounded-xl shadow overflow-x-auto">
-        <table className="w-full">
+        <ResponsiveTable className="w-full">
           <thead className="bg-gray-50 border-b">
             <tr>
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Image</th>
@@ -128,7 +129,7 @@ export default function AdminAdvertisementsPage() {
                     </div>
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-900">{ad.title}</td>
-                  <td className="px-4 py-3 text-sm capitalize">{ad.category}</td>
+                  <td className="px-4 py-3 text-sm capitalize text-gray-600">{ad.category}</td>
                   <td className="px-4 py-3">
                     <button
                       onClick={() => setConfirmToggle(ad)}
@@ -166,7 +167,7 @@ export default function AdminAdvertisementsPage() {
               ))}
             </AnimatePresence>
           </tbody>
-        </table>
+        </ResponsiveTable>
         {ads.length === 0 && (
           <div className="text-center py-12 text-gray-500">No advertisements yet.</div>
         )}

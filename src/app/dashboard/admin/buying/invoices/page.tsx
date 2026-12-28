@@ -3,6 +3,7 @@
 // PENDING = goods not checked yet: nothing is in stock. When the goods are checked at the office,
 // write how many arrived (default: all) and Confirm: stock goes up at the invoice rate, the
 // supplier's dues go up by the same amount, and anything that did not come is recorded as short.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
@@ -163,7 +164,7 @@ function InvoiceCard({
         </span>
       </header>
       {paper !== "a4" && <ThermalInvoice inv={inv} width={ROLL_WIDTH[paper]} />}
-      <table className={`w-full text-sm ${paper === "a4" ? "" : "print:hidden"}`}>
+      <ResponsiveTable className={`w-full text-sm ${paper === "a4" ? "" : "print:hidden"}`}>
         <thead className="text-left text-xs uppercase tracking-wide text-gray-500 print:border-b print:border-gray-400 print:text-gray-800">
           <tr>
             <th className="w-10 px-4 py-2">SL</th>
@@ -224,7 +225,7 @@ function InvoiceCard({
             {pending && <td className="print:hidden" />}
           </tr>
         </tfoot>
-      </table>
+      </ResponsiveTable>
       {pending && (
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3 print:hidden">
           <p className="text-xs text-gray-600">
@@ -379,7 +380,7 @@ export default function SupplierInvoicesPage() {
   const total = shown.reduce((s, i) => s + paisa(i.subtotal), 0) / 100;
 
   return (
-    <div className="space-y-5 p-4 md:p-6 print:space-y-0 print:p-0">
+    <div className="space-y-5 xl:p-6 print:space-y-0 print:p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
           <Link href="/dashboard/admin/buying" className="mb-1 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800">

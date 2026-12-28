@@ -1,6 +1,7 @@
 "use client";
 // Admin places an order for a shop (the shop phoned, or could not order itself).
 // It goes straight to PROCESSING and joins the shop's processing invoice; the order list marks it "by admin".
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
@@ -148,7 +149,7 @@ export default function CreateOrderModal({ onClose, onCreated }: { onClose: () =
               )}
             </div>
             {lines.length > 0 && (
-              <table className="mt-3 w-full text-sm">
+              <ResponsiveTable className="mt-3 w-full text-sm">
                 <tbody className="divide-y">
                   {lines.map((l) => (
                     <tr key={l.id} className="text-gray-700">
@@ -174,7 +175,7 @@ export default function CreateOrderModal({ onClose, onCreated }: { onClose: () =
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </ResponsiveTable>
             )}
           </div>
         </div>

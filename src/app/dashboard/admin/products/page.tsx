@@ -2,6 +2,7 @@
 // Admin > Products: product details AND prices in one list.
 // Filter by category / company / generic / price status, sort, tick products and change prices in bulk.
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { isExternalImage } from "@/lib/image-src";
@@ -187,10 +188,10 @@ export default function AdminProductsPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800">Products</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Products</h1>
           <p className="text-sm text-gray-500">Details and prices in one place. Products that need a price decision are listed in Pricing.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setBulkOpen(true)}
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#156A98] px-4 py-2 text-[#156A98] hover:bg-[#156A98]/5"
@@ -259,7 +260,7 @@ export default function AdminProductsPage() {
 
       <div className="relative overflow-x-auto rounded-xl bg-white shadow">
         {loading && <div className="absolute inset-0 z-10 flex items-start justify-center bg-white/60 pt-16"><div className="h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-[#0F9D8F]" /></div>}
-        <table className="w-full min-w-[1200px]">
+        <ResponsiveTable className="w-full min-w-[1200px]">
           <thead className="border-b bg-gray-100">
             <tr className="text-left text-xs font-medium uppercase text-gray-500">
               <th className="px-3 py-2">
@@ -352,7 +353,7 @@ export default function AdminProductsPage() {
               );
             })}
           </tbody>
-        </table>
+        </ResponsiveTable>
         {data && data.pages > 1 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm text-gray-600">
             <span>

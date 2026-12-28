@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
@@ -108,8 +109,8 @@ export default function PromotionModalPage() {
       className="space-y-6"
     >
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-gray-800">Promotion Modals</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Promotion Modals</h1>
         <motion.button
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
@@ -122,7 +123,7 @@ export default function PromotionModalPage() {
 
       {/* Table */}
       <div className="bg-white rounded-xl shadow overflow-hidden">
-        <table className="w-full">
+        <ResponsiveTable className="w-full">
           <thead className="bg-gray-50 border-b">
             <tr>
               <th className="px-6 py-3 text-left text-sm font-medium text-gray-500 uppercase tracking-wider">
@@ -202,7 +203,7 @@ export default function PromotionModalPage() {
               ))}
             </AnimatePresence>
           </tbody>
-        </table>
+        </ResponsiveTable>
         {modals.length === 0 && (
           <motion.div
             initial={{ opacity: 0 }}

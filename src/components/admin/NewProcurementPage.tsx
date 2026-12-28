@@ -1,5 +1,6 @@
 'use client';
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -187,7 +188,7 @@ export default function NewProcurementPage() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6 p-4">
-      <h1 className="text-3xl font-bold text-gray-800">Create Procurement</h1>
+      <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Create Procurement</h1>
 
       <div className="flex flex-wrap gap-4 items-center">
         <div className="relative flex-1 min-w-[250px]">
@@ -223,7 +224,7 @@ export default function NewProcurementPage() {
       </p>
 
       <div className="bg-white rounded-xl shadow overflow-x-auto">
-        <table className="w-full min-w-[1350px]">
+        <ResponsiveTable className="w-full min-w-[1350px]">
           <thead className="bg-gray-100 border-b">
             <tr>
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 uppercase">Product</th>
@@ -296,7 +297,7 @@ export default function NewProcurementPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </ResponsiveTable>
         {filteredProducts.length === 0 && (
           <div className="text-center py-12 text-gray-500">No products match the filters.</div>
         )}

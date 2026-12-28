@@ -196,9 +196,22 @@ function SideNav({ pathname, onNavigate }: { pathname: string | null; onNavigate
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  // name of the page on screen, for the phone menu button
+  // the open menu closes with Escape, and the page behind it does not scroll
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [menuOpen]);
+
+  // name of the page on screen, for the phone and tablet bar
   const current =
     NAV.flatMap((e) => (isGroup(e) ? e.items : [{ name: e.name, href: e.href }])).find((i) => itemActive(pathname, i))?.name ?? "Menu";
 
@@ -208,38 +221,64 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Top gradient bar */}
       <div className="h-1 w-full bg-gradient-to-r from-[#156A98] via-[#0F9D8F] to-[#156A98] print:hidden" />
 
-      <div className="flex flex-col md:flex-row flex-1">
-        <aside className="print:hidden w-full md:w-1/6 md:min-w-[14rem] bg-white shadow-lg p-4 md:p-5 md:sticky md:top-0 md:h-screen md:overflow-y-auto">
-          <div className="flex items-center justify-between md:mb-6 md:block">
-            <div>
-              <Link href="/">
-                <h2 className="text-lg md:text-xl font-bold bg-gradient-to-r from-[#156A98] to-[#0F9D8F] bg-clip-text text-transparent">Admin</h2>
-              </Link>
-              <p className="hidden md:block text-sm text-gray-500 mt-1">Manage your platform</p>
-            </div>
-            {/* Phone: one button opens the same menu */}
-            <button
-              type="button"
-              onClick={() => setMobileOpen((v) => !v)}
-              className="md:hidden flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700"
-              aria-expanded={mobileOpen}
-            >
-              {mobileOpen ? <X size={16} /> : <Menu size={16} />}
-              {current}
-            </button>
-          </div>
+      {/* Phone and tablet: slim bar with the page name; the menu slides over the page */}
+      <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-gray-200 bg-white px-3 py-2 print:hidden sm:px-6 xl:hidden">
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          className="shrink-0 rounded-lg border border-gray-200 p-2 text-gray-700 hover:bg-gray-100"
+          aria-label="Open menu"
+          aria-expanded={menuOpen}
+        >
+          <Menu size={20} />
+        </button>
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-800 sm:text-base">{current}</p>
+        <Link href="/" className="shrink-0 bg-gradient-to-r from-[#156A98] to-[#0F9D8F] bg-clip-text text-base font-bold text-transparent">
+          Admin
+        </Link>
+      </header>
 
-          <div className="hidden md:block">
-            <SideNav pathname={pathname} />
+      <AnimatePresence>
+        {menuOpen && (
+          <div className="fixed inset-0 z-50 print:hidden xl:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/40"
+              onClick={() => setMenuOpen(false)}
+            />
+            <motion.div
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 0.2 }}
+              className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto overscroll-contain bg-white p-4 shadow-xl"
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="bg-gradient-to-r from-[#156A98] to-[#0F9D8F] bg-clip-text text-lg font-bold text-transparent">Admin</span>
+                <button type="button" onClick={() => setMenuOpen(false)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100" aria-label="Close menu">
+                  <X size={20} />
+                </button>
+              </div>
+              <SideNav pathname={pathname} onNavigate={() => setMenuOpen(false)} />
+            </motion.div>
           </div>
-          {mobileOpen && (
-            <div className="md:hidden mt-3">
-              <SideNav pathname={pathname} onNavigate={() => setMobileOpen(false)} />
-            </div>
-          )}
+        )}
+      </AnimatePresence>
+
+      <div className="flex flex-1">
+        <aside className="hidden w-56 shrink-0 bg-white p-5 shadow-lg print:hidden xl:sticky xl:top-0 xl:block xl:h-screen xl:overflow-y-auto 2xl:w-64">
+          <div className="mb-6">
+            <Link href="/">
+              <h2 className="bg-gradient-to-r from-[#156A98] to-[#0F9D8F] bg-clip-text text-xl font-bold text-transparent">Admin</h2>
+            </Link>
+            <p className="mt-1 text-sm text-gray-500">Manage your platform</p>
+          </div>
+          <SideNav pathname={pathname} />
         </aside>
 
-        <main className="w-full md:w-5/6 p-4 md:p-8 print:w-full print:p-0">
+        <main className="min-w-0 flex-1 p-3 sm:p-6 xl:p-8 print:p-0">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             {children}
           </motion.div>
