@@ -29,8 +29,7 @@
   "related_applications": [
     {
       "platform": "webapp",
-      "url": "https://medixo-admin.vercel.app/manifest.json",
-      "id": "https://medixo-admin.vercel.app/"
+      "url": "/manifest.json"
     }
   ]
 }
