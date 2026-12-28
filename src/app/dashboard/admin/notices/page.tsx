@@ -1,5 +1,6 @@
 "use client";
 // Special notices for customers: a bar on the customer site, the bell and their phones
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -70,7 +71,7 @@ export default function NoticesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold text-gray-800">Notices</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Notices</h1>
         <button
           type="button"
           onClick={() => setEditing("new")}
@@ -88,7 +89,7 @@ export default function NoticesPage() {
         ) : notices.length === 0 ? (
           <p className="py-12 text-center text-gray-500">No notices yet.</p>
         ) : (
-          <table className="w-full">
+          <ResponsiveTable className="w-full">
             <thead className="border-b bg-gray-50">
               <tr>
                 {["Notice", "Written", "Last day", "Status", "Actions"].map((h) => (
@@ -129,7 +130,7 @@ export default function NoticesPage() {
                 );
               })}
             </tbody>
-          </table>
+          </ResponsiveTable>
         )}
       </div>
 

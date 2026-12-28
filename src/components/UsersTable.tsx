@@ -1,4 +1,5 @@
 "use client";
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import CustomerDeliveryCode from "./CustomerDeliveryCode";
 
 import { useMemo, useState } from "react";
@@ -396,7 +397,7 @@ export default function UsersTable({ users: accounts, suppliers = [] }: Props) {
       ) : (
         <div className="bg-white rounded-lg shadow overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <ResponsiveTable className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
                   {columns.map((col) => (
@@ -427,7 +428,7 @@ export default function UsersTable({ users: accounts, suppliers = [] }: Props) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </ResponsiveTable>
           </div>
           <div className="px-6 py-3 bg-gray-50 border-t border-gray-200 text-sm text-gray-500">
             Showing {filteredUsers.length} of {users.length} users

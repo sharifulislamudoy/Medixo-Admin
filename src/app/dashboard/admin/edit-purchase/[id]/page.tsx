@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -306,11 +307,11 @@ export default function EditPurchasePage() {
       animate={{ opacity: 1, y: 0 }}
       className="max-w-6xl mx-auto space-y-6 pb-20"
     >
-      <h1 className="text-3xl font-bold text-gray-800">Edit Purchase</h1>
+      <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Edit Purchase</h1>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Supplier & Basic Info */}
-        <div className="bg-white rounded-xl shadow p-6 space-y-4">
+        <div className="bg-white rounded-xl shadow p-4 sm:p-6 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Supplier *</label>
@@ -379,7 +380,7 @@ export default function EditPurchasePage() {
         </div>
 
         {/* Products Section */}
-        <div className="bg-white rounded-xl shadow p-6">
+        <div className="bg-white rounded-xl shadow p-4 sm:p-6">
           <h2 className="text-xl font-semibold text-gray-800 mb-4">Products</h2>
 
           <div className="relative mb-4" ref={searchRef}>
@@ -424,7 +425,7 @@ export default function EditPurchasePage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px]">
+            <ResponsiveTable className="w-full min-w-[900px]">
               <thead className="bg-gray-100">
                 <tr>
                   <th className="px-2 py-2 text-left text-sm font-medium text-gray-700">Product</th>
@@ -506,7 +507,7 @@ export default function EditPurchasePage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </ResponsiveTable>
           </div>
           {items.length === 0 && (
             <div className="text-center py-6 text-gray-500">No products added. Search and add products above.</div>

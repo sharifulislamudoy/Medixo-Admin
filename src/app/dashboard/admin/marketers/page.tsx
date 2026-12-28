@@ -1,6 +1,7 @@
 "use client";
 // Admin > User Management > Marketers: marketing people (they have no login). Active ones can be chosen
 // when a shop signs up; their name and phone are then printed on that shop's invoices.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import MarketerShops from "@/components/admin/MarketerShops";
@@ -54,7 +55,7 @@ export default function MarketersPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-3xl font-bold text-gray-800">
+        <h1 className="flex items-center gap-2 text-2xl sm:text-3xl font-bold text-gray-800">
           <Megaphone className="text-[#0F9D8F]" /> Marketers
         </h1>
         <p className="mt-1 text-sm text-gray-600">
@@ -63,7 +64,7 @@ export default function MarketersPage() {
       </div>
 
       <form
-        className="grid items-end gap-4 rounded-xl bg-white p-6 shadow sm:grid-cols-[1fr_1fr_auto]"
+        className="grid grid-cols-1 items-end gap-4 rounded-xl bg-white p-4 sm:p-6 shadow sm:grid-cols-[1fr_1fr_auto]"
         onSubmit={async (e) => {
           e.preventDefault();
           if (await send(editing ? "PATCH" : "POST", editing, form, editing ? "Saved" : "Marketer added")) reset();
@@ -93,7 +94,7 @@ export default function MarketersPage() {
       {!rows && !error && <div className="h-40 animate-pulse rounded-xl bg-white" />}
       {rows && (
         <div className="overflow-x-auto rounded-xl bg-white shadow">
-          <table className="w-full text-sm text-gray-800">
+          <ResponsiveTable className="w-full text-sm text-gray-800">
             <thead className="bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
                 <th className="px-4 py-3 text-left">Name</th>
@@ -166,7 +167,7 @@ export default function MarketersPage() {
                 </tr>
               )}
             </tbody>
-          </table>
+          </ResponsiveTable>
         </div>
       )}
       {shopsOf && <MarketerShops id={shopsOf} onClose={() => setShopsOf(null)} />}

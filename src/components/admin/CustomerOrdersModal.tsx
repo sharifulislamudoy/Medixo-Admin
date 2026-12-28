@@ -1,5 +1,6 @@
 'use client';
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -75,7 +76,7 @@ export default function CustomerOrdersModal({ isOpen, onClose, phone }: Props) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-6xl bg-white rounded-xl shadow-2xl z-50 flex flex-col"
+            className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[calc(100%-1.5rem)] max-w-6xl bg-white rounded-xl shadow-2xl z-50 flex flex-col"
             style={{ maxHeight: '85vh' }}
           >
             {/* Header */}
@@ -132,7 +133,7 @@ export default function CustomerOrdersModal({ isOpen, onClose, phone }: Props) {
                   ) : (
                     <div className="border rounded-lg overflow-hidden">
                       <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
+                        <ResponsiveTable className="min-w-full divide-y divide-gray-200">
                           <thead className="bg-gray-100 sticky top-0">
                             <tr>
                               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Invoice</th>
@@ -196,7 +197,7 @@ export default function CustomerOrdersModal({ isOpen, onClose, phone }: Props) {
                               );
                             })}
                           </tbody>
-                        </table>
+                        </ResponsiveTable>
                       </div>
                     </div>
                   )}

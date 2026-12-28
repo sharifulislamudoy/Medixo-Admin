@@ -28,7 +28,7 @@ export default async function AdminUsersPage() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-800">User Management</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">User Management</h1>
         <p className="text-gray-500 mt-1">Shops, delivery men, admins and suppliers in one place</p>
       </div>
       <UsersTable

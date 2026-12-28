@@ -51,15 +51,15 @@ export default function InvoiceDetails() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-3xl font-bold text-gray-800">
+        <h1 className="flex items-center gap-2 text-2xl sm:text-3xl font-bold text-gray-800">
           <FileText className="text-[#0F9D8F]" /> Invoice details
         </h1>
         <p className="mt-1 text-sm text-gray-600">Printed at the top of every invoice (Orders → Bulk actions → Print invoice).</p>
       </div>
 
-      <section className="space-y-4 rounded-xl bg-white p-6 shadow">
+      <section className="space-y-4 rounded-xl bg-white p-4 sm:p-6 shadow">
         <h2 className="text-lg font-semibold text-gray-800">Company</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {FIELDS.map((x) => (
             <label key={x.k} className={`text-sm text-gray-700 ${x.wide ? "sm:col-span-2" : ""}`}>
               {x.label}
@@ -76,7 +76,7 @@ export default function InvoiceDetails() {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-xl bg-white p-6 shadow">
+      <section className="space-y-3 rounded-xl bg-white p-4 sm:p-6 shadow">
         <h2 className="text-lg font-semibold text-gray-800">Barcode link</h2>
         <label className="block text-sm text-gray-700">
           Customer website (the barcode and QR on the invoice open this site)

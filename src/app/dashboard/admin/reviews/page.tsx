@@ -1,6 +1,7 @@
 "use client";
 // Admin > Customer Reviews: what shops said after delivery (1–5 stars + comment).
 // Summary on top, filter by stars, search by shop / phone / invoice.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useState } from "react";
 import { MessageSquareText, Search, Star } from "lucide-react";
 import CustomerDetail from "@/components/admin/CustomerDetail";
@@ -65,12 +66,12 @@ export default function AdminReviewsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-800">Customer Reviews</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Customer Reviews</h1>
         <p className="text-sm text-gray-500">After every delivery the shop gets a notification and is asked to rate it.</p>
       </div>
 
       {s && (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="rounded-xl bg-white p-5 shadow">
             <p className="text-sm text-gray-500">Average rating</p>
             <div className="mt-1 flex items-center gap-3">
@@ -140,7 +141,7 @@ export default function AdminReviewsPage() {
       {error && <p className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
 
       <div className="overflow-x-auto rounded-xl bg-white shadow">
-        <table className="w-full min-w-[820px]">
+        <ResponsiveTable className="w-full min-w-[820px]">
           <thead className="border-b bg-gray-50">
             <tr className="text-left text-xs font-medium uppercase tracking-wider text-gray-500">
               <th className="px-4 py-3">Shop</th>
@@ -194,7 +195,7 @@ export default function AdminReviewsPage() {
               ))
             )}
           </tbody>
-        </table>
+        </ResponsiveTable>
       </div>
 
       <CustomerDetail id={openId} onClose={() => setOpenId(null)} onChanged={() => void load()} />

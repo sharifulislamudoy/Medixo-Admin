@@ -31,7 +31,7 @@ export default function Modal({ isOpen, onClose, children }: ModalProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 pointer-events-auto mx-4"
+              className="mx-3 max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-4 shadow-2xl pointer-events-auto sm:mx-4 sm:p-6"
               onClick={(e) => e.stopPropagation()} // prevent closing when clicking inside
             >
               {children}

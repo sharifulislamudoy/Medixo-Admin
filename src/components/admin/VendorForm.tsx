@@ -44,7 +44,7 @@ function Section({ icon: Icon, title, hint, children }: { icon: typeof User; tit
         <Icon size={15} className="text-[#0F9D8F]" /> {title}
       </legend>
       {hint && <p className="-mt-1 mb-3 text-xs text-gray-500">{hint}</p>}
-      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div>
     </fieldset>
   );
 }

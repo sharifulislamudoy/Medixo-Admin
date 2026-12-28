@@ -86,13 +86,13 @@ export default function SetCutoffTimeButton() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
           >
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg"
+              className="bg-white rounded-2xl shadow-2xl p-4 sm:p-6 w-full max-w-lg"
             >
               <h2 className="text-2xl text-black font-bold mb-6">Order Settings</h2>
 

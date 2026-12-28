@@ -2,6 +2,7 @@
 // Reports > Profit by… (date, category, delivery code, product, company) and Reports > Customer report.
 // One table per view from GET /api/admin/reports/pnl. Profit is gross: net sale − buying cost of the boxes
 // the shops kept. No salary or other cost is taken out. Every view adds up to the same total profit.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { Download, Search } from "lucide-react";
@@ -152,7 +153,7 @@ export default function ProfitReport({ customers = false }: { customers?: boolea
   return (
     <div className="space-y-5 text-gray-800">
       <div>
-        <h1 className="text-3xl font-bold text-gray-800">{customers ? "Customer report" : "Profit reports"}</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">{customers ? "Customer report" : "Profit reports"}</h1>
         <p className="mt-1 text-sm text-gray-500">
           {customers ? "Who orders how much, and how much profit their delivered orders made." : "Gross profit: selling price after discount − buying cost. Salaries and other costs are not taken out."}
         </p>
@@ -224,7 +225,7 @@ export default function ProfitReport({ customers = false }: { customers?: boolea
               </button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-sm">
+              <ResponsiveTable className="w-full min-w-[820px] text-sm">
                 <thead>
                   <tr className="bg-[#156A98] text-left text-white">
                     <th className="px-4 py-3 font-semibold">{NAME[view]}</th>
@@ -288,7 +289,7 @@ export default function ProfitReport({ customers = false }: { customers?: boolea
                     </tr>
                   </tfoot>
                 )}
-              </table>
+              </ResponsiveTable>
             </div>
             {view !== "date" && rows.length > limit && (
               <button onClick={() => setLimit((l) => l + 100)} className="w-full border-t border-gray-100 py-2.5 text-sm font-medium text-[#156A98] hover:bg-gray-50">
@@ -312,7 +313,7 @@ function Tile({ title, value, sub, tone }: { title: string; value: string; sub?:
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
       <div className="text-xs font-medium text-gray-500">{title}</div>
-      <div className={`mt-1 text-xl font-bold tabular-nums ${c}`}>{value}</div>
+      <div className={`mt-1 text-base font-bold tabular-nums sm:text-lg xl:text-xl ${c}`}>{value}</div>
       {sub && <div className="mt-0.5 text-[11px] text-gray-500">{sub}</div>}
     </div>
   );

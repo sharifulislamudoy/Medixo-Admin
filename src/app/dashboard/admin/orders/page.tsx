@@ -1,5 +1,6 @@
 'use client';
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/session-client';
 import { useRouter } from 'next/navigation';
@@ -289,7 +290,7 @@ const handlePrintInvoices = () => {
       className="space-y-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold text-gray-800">Orders</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Orders</h1>
         <button
           onClick={() => setCreateOpen(true)}
           className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#156A98] to-[#0F9D8F] px-4 py-2 text-sm font-semibold text-white shadow hover:opacity-90"
@@ -399,19 +400,19 @@ const handlePrintInvoices = () => {
             Cancelled
           </button>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full gap-2 lg:w-auto">
           <input
             type="text"
             placeholder="Search by invoice, customer, phone, delivery code, or PRODUCT NAME..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black w-100"
+            className="border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black min-w-0 flex-1 lg:w-80 xl:w-96"
           />
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               onClick={() => setBulkActionOpen(!bulkActionOpen)}
               disabled={selectedOrders.size === 0}
-              className={`px-4 py-2 rounded-lg flex items-center gap-1 ${
+              className={`h-full whitespace-nowrap px-3 py-2 text-sm rounded-lg flex items-center gap-1 sm:px-4 sm:text-base ${
                 selectedOrders.size > 0
                   ? 'bg-[#0F9D8F] text-white hover:bg-[#0c7d72]'
                   : 'bg-gray-300 text-gray-500 cursor-not-allowed'
@@ -442,7 +443,7 @@ const handlePrintInvoices = () => {
       </div>
 
       <div className="bg-white rounded-xl shadow overflow-x-auto">
-        <table className="w-full min-w-[1200px]">
+        <ResponsiveTable className="w-full min-w-[1200px]">
           <thead className="bg-gray-100 border-b">
             <tr>
               <th className="px-4 py-3 text-left">
@@ -626,7 +627,7 @@ const handlePrintInvoices = () => {
               })}
             </AnimatePresence>
           </tbody>
-        </table>
+        </ResponsiveTable>
         {filtered.length === 0 && !loading && (
           <div className="text-center py-12 text-gray-500">No orders found.</div>
         )}

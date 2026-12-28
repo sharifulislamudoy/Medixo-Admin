@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -169,7 +170,7 @@ export default function DispatchButton({ processingCount }: Props) {
                     shop, then choose for each. <b>Keep</b> leaves it in Processing (more may be added tomorrow). The other orders of this delivery are dispatched as usual.
                   </p>
                   <div className="overflow-x-auto rounded-lg border">
-                    <table className="w-full min-w-[720px] text-sm">
+                    <ResponsiveTable className="w-full min-w-[720px] text-sm">
                       <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
                         <tr>
                           <th className="px-3 py-2">#</th>
@@ -223,7 +224,7 @@ export default function DispatchButton({ processingCount }: Props) {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </ResponsiveTable>
                   </div>
                   <p className="mt-2 text-xs text-gray-500">A cancelled order shows the shop: &quot;Below the minimum delivery amount&quot;.</p>
                 </div>

@@ -110,7 +110,7 @@ export default function CustomerDetail({ id, onClose, onChanged }: { id: string 
         {!d || !s ? (
           <div className="m-6 h-64 animate-pulse rounded-xl bg-white" />
         ) : (
-          <div className="space-y-5 p-6">
+          <div className="space-y-5 p-4 sm:p-6">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Stat label={d.account.due >= 0 ? "Due" : "Paid in advance"} value={tk(Math.abs(d.account.due))} tone={d.account.due > 0 ? "text-amber-700" : "text-green-700"} />
               <Stat label="Delivered (all time)" value={tk(s.lifetime)} />
@@ -183,7 +183,7 @@ export default function CustomerDetail({ id, onClose, onChanged }: { id: string 
               <p className="mt-2 text-xs text-gray-500">Money clears the oldest delivered orders first.</p>
             </section>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <section className="rounded-xl bg-white p-4 shadow-sm">
                 <h3 className="mb-2 font-semibold text-gray-800">Month by month</h3>
                 <ul className="max-h-80 space-y-1 overflow-y-auto pr-1">
@@ -231,7 +231,7 @@ export default function CustomerDetail({ id, onClose, onChanged }: { id: string 
               <MoneyStatement url={`/api/admin/dues/${d.user.id}/ledger`} reload={`${d.account.due}:${d.payments.length}`} />
             </section>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <section className="rounded-xl bg-white p-4 shadow-sm">
                 <h3 className="mb-2 font-semibold text-gray-800">Payments</h3>
                 {d.payments.length === 0 && <p className="py-4 text-sm text-gray-500">No payments yet.</p>}

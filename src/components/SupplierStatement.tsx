@@ -116,19 +116,19 @@ export default function SupplierStatement({
   }
   if (!data) return <p className="text-sm text-slate-500">{message || "Loading account…"}</p>;
 
-  // Supplier's own view: everything in one compact, horizontally scrollable line,
+  // Supplier's own view: everything in a few compact boxes,
   // so the product list starts right below it on a phone.
   if (!manage) {
     return (
       <section className="rounded-xl border border-slate-200 bg-white">
-        <div className="flex gap-2 overflow-x-auto p-2 [scrollbar-width:none]">
+        <div className="grid grid-cols-3 gap-1.5 p-2 md:grid-cols-6 md:gap-2">
           {metrics.map(([key, label]) => (
             <div
               key={key}
-              className={`shrink-0 rounded-lg px-3 py-1.5 ${key === "due" ? "bg-teal-50" : "bg-slate-50"}`}
+              className={`min-w-0 rounded-lg px-2 py-1.5 sm:px-3 ${key === "due" ? "bg-teal-50" : "bg-slate-50"}`}
             >
-              <p className="whitespace-nowrap text-[10px] font-medium uppercase tracking-wide text-slate-500">{label}</p>
-              <p className={`whitespace-nowrap text-sm font-semibold ${key === "due" ? "text-teal-800" : "text-slate-800"}`}>
+              <p className="text-[10px] leading-tight font-medium uppercase tracking-wide text-slate-500">{label}</p>
+              <p className={`break-words text-xs font-semibold sm:text-sm ${key === "due" ? "text-teal-800" : "text-slate-800"}`}>
                 ৳{data[key]}
               </p>
             </div>
@@ -137,7 +137,7 @@ export default function SupplierStatement({
         <details className="border-t border-slate-100 px-3 py-2 text-sm">
           <summary className="cursor-pointer select-none text-teal-800">Statement details</summary>
           <div className="mt-2 space-y-3">
-            <div className="grid gap-1 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
               {fields.map(([k, label]) => (
                 <p key={k} className="text-slate-600">
                   <span className="text-slate-400">{label}:</span> {data.vendor[k] || "—"}
@@ -196,7 +196,7 @@ export default function SupplierStatement({
           {message}
         </p>
       )}
-      <form className="grid items-end gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-[1fr_2fr_auto]" onSubmit={(e) => submit(e, true)}>
+      <form className="grid grid-cols-1 items-end gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-[1fr_2fr_auto]" onSubmit={(e) => submit(e, true)}>
         <label className="text-sm font-medium text-gray-700">
           Payment made (৳)
           <input className={input} name="amount" type="number" step=".01" min=".01" max={data.due} required />

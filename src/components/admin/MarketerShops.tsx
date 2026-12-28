@@ -1,5 +1,6 @@
 "use client";
 // The shops one marketer brought in: who they are, and how many orders and how much money so far.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
@@ -66,7 +67,7 @@ export default function MarketerShops({ id, onClose }: { id: string; onClose: ()
                 <Total label="Due" value={tk(data.totals.due)} />
               </div>
               <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
-                <table className="w-full min-w-[820px] text-sm text-gray-800">
+                <ResponsiveTable className="w-full min-w-[820px] text-sm text-gray-800">
                   <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
                       <th className="px-4 py-3 text-left">Shop</th>
@@ -100,7 +101,7 @@ export default function MarketerShops({ id, onClose }: { id: string; onClose: ()
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </ResponsiveTable>
               </div>
               <p className="text-xs text-gray-500">Cancelled orders are not counted. Amounts are after discounts and returns.</p>
             </>

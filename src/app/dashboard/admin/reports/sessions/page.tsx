@@ -2,6 +2,7 @@
 // Admin > Reports > Session analytics: who signs in, from how many devices, and when.
 // One account works on one device at a time (admins excepted): a new sign-in signs the other device out.
 // Flags point at accounts that may be shared, e.g. someone else watching our rates.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { AlertTriangle, Laptop, LogIn, MonitorSmartphone, ShieldAlert, Smartphone, Tablet, UserX } from "lucide-react";
@@ -73,7 +74,7 @@ function Events({ userId, days, failedOnly }: { userId?: string; days: number; f
   if (!list.length) return <p className="py-3 text-sm text-gray-500">No sign-ins in this period.</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[720px] text-sm text-gray-800">
+      <ResponsiveTable className="w-full min-w-[720px] text-sm text-gray-800">
         <thead className="text-left text-xs uppercase text-gray-500">
           <tr>
             <th className="py-2 pr-3">When</th>
@@ -125,7 +126,7 @@ function Events({ userId, days, failedOnly }: { userId?: string; days: number; f
             </tr>
           ))}
         </tbody>
-      </table>
+      </ResponsiveTable>
     </div>
   );
 }
@@ -175,7 +176,7 @@ export default function SessionAnalytics() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-800">Session analytics</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Session analytics</h1>
         <p className="mt-1 text-sm text-gray-600">
           One account works on one device at a time (customers and delivery men). Signing in on a new device signs the old one out. Here you see who signs in, on how many devices, and when.
         </p>
@@ -202,7 +203,7 @@ export default function SessionAnalytics() {
         </label>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {data
           ? cards.map((c) => (
               <div key={c.label} className="rounded-xl bg-white p-4 shadow">
@@ -234,7 +235,7 @@ export default function SessionAnalytics() {
 
       {tab === "accounts" && (
         <div className="overflow-x-auto rounded-xl bg-white shadow">
-          <table className="w-full min-w-[900px] text-sm text-gray-800">
+          <ResponsiveTable className="w-full min-w-[900px] text-sm text-gray-800">
             <thead className="border-b bg-gray-50 text-left text-xs uppercase text-gray-500">
               <tr>
                 <th className="px-4 py-3">Account</th>
@@ -312,7 +313,7 @@ export default function SessionAnalytics() {
                 </Fragment>
               ))}
             </tbody>
-          </table>
+          </ResponsiveTable>
         </div>
       )}
       {tab === "recent" && (
