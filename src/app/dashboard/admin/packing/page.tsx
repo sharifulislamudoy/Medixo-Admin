@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Printer, RefreshCw } from "lucide-react";
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { dayText, dhakaDay, slotName, type Run } from "@/lib/delivery-slot";
 import { codeKey, codeName, loadPackingList, plural, type PackingList, type Stage } from "@/lib/packing";
 
@@ -143,7 +144,7 @@ export default function PackingPage() {
         return (
           <section key={key} className="rounded-xl bg-white shadow">
             <div className="flex flex-wrap items-center gap-3 p-4">
-              <button type="button" onClick={() => setOpen(shown ? null : key)} aria-expanded={shown} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+              <button type="button" onClick={() => setOpen(shown ? null : key)} aria-expanded={shown} className="flex min-w-0 basis-full items-center gap-3 text-left sm:flex-1 sm:basis-0">
                 <ChevronDown size={18} className={`shrink-0 text-gray-400 transition-transform ${shown ? "rotate-180" : ""}`} />
                 <span className="min-w-0">
                   <span className="block text-lg font-bold">{codeName(c)}</span>
@@ -165,8 +166,8 @@ export default function PackingPage() {
               </button>
             </div>
             {shown && (
-              <div className="overflow-x-auto border-t border-gray-200">
-                <table className="w-full min-w-[520px] text-sm">
+              <div className="border-t border-gray-200">
+                <ResponsiveTable className="w-full text-sm">
                   <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
                     <tr>
                       <th className="px-4 py-2">#</th>
@@ -187,7 +188,7 @@ export default function PackingPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </ResponsiveTable>
               </div>
             )}
           </section>
