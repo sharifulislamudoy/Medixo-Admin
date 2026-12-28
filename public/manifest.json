@@ -1,8 +1,10 @@
 {
-  "name": "Medixo",
-  "short_name": "Medixo",
-  "description": "B2B Pharmaceutical Marketplace",
-  "start_url": "/",
+  "id": "/",
+  "name": "Medixo Admin",
+  "short_name": "Medixo Admin",
+  "description": "Medixo admin panel: orders, buying, pricing and reports",
+  "start_url": "/dashboard/admin",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#0F9D8F",
@@ -22,6 +24,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "/manifest.json"
     }
   ]
 }

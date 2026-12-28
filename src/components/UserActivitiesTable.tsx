@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import VisitHistory from "@/components/admin/VisitHistory";
@@ -79,7 +80,7 @@ export default function UserActivitiesTable({ data }: Props) {
       {/* টেবিল */}
       <div className="bg-white rounded-lg shadow overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
+          <ResponsiveTable className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
@@ -140,7 +141,7 @@ export default function UserActivitiesTable({ data }: Props) {
                 </tr>
               )}
             </tbody>
-          </table>
+          </ResponsiveTable>
         </div>
       </div>
 

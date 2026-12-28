@@ -39,7 +39,7 @@ export default function HomeBlocks() {
     );
   if (!data) return <p className="text-gray-500">Loading...</p>;
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
       {data.blocks.map((b) => <BlockCard key={b.key} saved={b} discounts={data.discounts} />)}
     </div>
   );

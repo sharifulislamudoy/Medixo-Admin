@@ -118,11 +118,11 @@ export default function EditHomeSectionPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto p-6">
+    <div className="max-w-3xl mx-auto xl:p-6">
       <h1 className="text-2xl text-gray-900 font-bold mb-6">
         {isNew ? "Create Home Section" : "Edit Home Section"}
       </h1>
-      <form onSubmit={handleSubmit} className="space-y-6 bg-white p-6 rounded-xl shadow">
+      <form onSubmit={handleSubmit} className="space-y-6 bg-white p-4 sm:p-6 rounded-xl shadow">
         <div>
           <label className="block text-gray-700 text-sm font-medium mb-1">Title *</label>
           <input

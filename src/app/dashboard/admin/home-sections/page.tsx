@@ -1,6 +1,7 @@
 // app/dashboard/admin/home-sections/page.tsx
 "use client";
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import HomeBlocks from "@/components/admin/HomeBlocks";
@@ -47,11 +48,11 @@ export default function AdminHomeSectionsPage() {
   };
 
   return (
-    <div className="p-6">
+    <div className="xl:p-6">
       <h1 className="text-2xl font-bold text-black mb-6">Homepage Sections</h1>
       <HomeBlocks />
 
-      <div className="flex justify-between items-center mt-10 mb-4">
+      <div className="mt-10 mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-black">Your own sections</h2>
           <p className="text-sm text-gray-600">Extra sections, shown after the built-in ones and before the category sections.</p>
@@ -70,7 +71,7 @@ export default function AdminHomeSectionsPage() {
         <p className="text-gray-500">No sections created yet.</p>
       ) : (
         <div className="bg-white rounded-xl shadow overflow-hidden">
-          <table className="w-full">
+          <ResponsiveTable className="w-full">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-sm font-medium text-gray-500">Title</th>
@@ -113,7 +114,7 @@ export default function AdminHomeSectionsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ResponsiveTable>
         </div>
       )}
     </div>

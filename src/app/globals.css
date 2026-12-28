@@ -24,3 +24,127 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* a field or list is never wider than the box it is in */
+@layer base {
+  :is(input, select, textarea, label, video) {
+    max-width: 100%;
+  }
+}
+
+/* ResponsiveTable (components/ui/ResponsiveTable.tsx). contain: the table can never push its page wider. */
+.rt-box {
+  width: 100%;
+  contain: inline-size;
+}
+
+@media screen {
+  .rt-box > table[data-fit="compact"] {
+    min-width: var(--rt-min, 0);
+    font-size: 0.8125rem;
+  }
+  .rt-box > table[data-fit="compact"] :is(th, td) {
+    padding-inline: 0.4rem;
+    white-space: normal;
+  }
+  .rt-box > table[data-fit="compact"] th {
+    font-size: 0.6875rem;
+    letter-spacing: 0;
+  }
+  .rt-box > table[data-fit="compact"] td :is(.text-sm, .text-base) {
+    font-size: 0.8125rem;
+  }
+
+  .rt-box > table[data-fit="cards"],
+  .rt-box > table[data-fit="cards"] > :is(tbody, tfoot) {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .rt-box > table[data-fit="cards"] > :is(tbody, tfoot) > tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(7rem, 100%), 1fr));
+    gap: 0.625rem 0.75rem;
+    align-items: start;
+    padding: 0.875rem;
+  }
+  .rt-box > table[data-fit="cards"] > tbody > tr + tr {
+    border-top: 1px solid #e5e7eb;
+  }
+  .rt-box > table[data-fit="cards"] > :is(tbody, tfoot) > tr > :is(td, th) {
+    display: block;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .rt-box > table[data-fit="cards"] > :is(tbody, tfoot) > tr > td:empty {
+    display: none;
+  }
+  .rt-box > table[data-fit="cards"] > :is(tbody, tfoot) > tr > :is([data-title], [data-wide]) {
+    grid-column: 1 / -1;
+  }
+  .rt-box > table[data-fit="cards"] > :is(tbody, tfoot) > tr > [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #6b7280;
+  }
+  /* the title comes first, with the row's tick box in the corner beside it */
+  .rt-box > table[data-fit="cards"] > :is(tbody, tfoot) > tr > [data-title] {
+    order: -1;
+    padding-right: 2rem;
+  }
+  .rt-box > table[data-fit="cards"] > :is(tbody, tfoot) > tr > [data-title]::before {
+    display: none;
+  }
+  .rt-box > table[data-fit="cards"] > :is(tbody, tfoot) > tr > [data-tick] {
+    position: absolute;
+    top: 0.875rem;
+    right: 0.875rem;
+    z-index: 1;
+  }
+
+  /* on cards only the working parts of the heading stay: select all, sort buttons */
+  .rt-box > table[data-fit="cards"] > thead {
+    display: none;
+  }
+  .rt-box > table[data-fit="cards"] > thead[data-control] {
+    display: block;
+  }
+  .rt-box > table[data-fit="cards"] > thead > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.625rem 0.875rem;
+  }
+  .rt-box > table[data-fit="cards"] > thead > tr > th {
+    display: none;
+  }
+  .rt-box > table[data-fit="cards"] > thead > tr > th[data-control] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: auto;
+    padding: 0;
+    text-align: left;
+  }
+  .rt-box > table[data-fit="cards"] > thead > tr > th[data-select-all]::after {
+    content: "Select all";
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: none;
+    color: #4b5563;
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 // Buying > Forecasts: boxes suppliers can give ON TOP of what we need.
 // Accept (all or part) → an extra line on that supplier's invoice; Reject → "not needed this time".
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Check, X } from "lucide-react";
@@ -67,7 +68,7 @@ export default function ForecastPanel({ listId, version, onChange }: { listId: s
 
   return (
     <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
-      <table className="w-full min-w-[900px] text-sm">
+      <ResponsiveTable className="w-full min-w-[900px] text-sm">
         <thead className="border-b bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
           <tr>
             <th className="px-3 py-3">Product</th>
@@ -123,7 +124,7 @@ export default function ForecastPanel({ listId, version, onChange }: { listId: s
             </tr>
           ))}
         </tbody>
-      </table>
+      </ResponsiveTable>
     </div>
   );
 }

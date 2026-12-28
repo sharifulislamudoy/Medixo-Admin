@@ -9,6 +9,7 @@ import Modal from "@/components/ui/Modal";
 import toast from "react-hot-toast";
 import ImagePickerField from "@/components/media/ImagePickerField";
 import { productCategories } from "@/components/admin/CreateProductModal";
+import { LIMIT_ERROR, parseLimit } from "@/components/admin/BulkLimitModal";
 import PriceFields, { belowMinimum, priceBody, priceErrors, type PriceForm } from "@/components/admin/PriceFields";
 
 interface Props {
@@ -25,6 +26,7 @@ type Loaded = {
   category: string;
   image: string;
   stock: number;
+  orderLimit: number;
   mrp: number;
   costPrice: number;
   sellPrice: number;
@@ -40,7 +42,7 @@ const money = (n: number) => (n > 0 ? String(n) : "");
 
 export default function EditProductModal({ isOpen, onClose, onSuccess, productId }: Props) {
   const [product, setProduct] = useState<Loaded | null>(null);
-  const [form, setForm] = useState({ name: "", category: "MEDICINE", genericName: "", brandName: "", image: "", stock: "0" });
+  const [form, setForm] = useState({ name: "", category: "MEDICINE", genericName: "", brandName: "", image: "", stock: "0", orderLimit: "5" });
   const [prices, setPrices] = useState<PriceForm>({ mrp: "", costPrice: "", sellPrice: "" });
   const [loading, setLoading] = useState(false);
   const [genericSuggestions, setGenericSuggestions] = useState<string[]>([]);
@@ -62,6 +64,7 @@ export default function EditProductModal({ isOpen, onClose, onSuccess, productId
           brandName: p.brand?.name || "",
           image: p.image,
           stock: String(p.stock ?? 0),
+          orderLimit: String(p.orderLimit ?? 5),
         });
         setPrices({ mrp: money(p.mrp), costPrice: money(p.costPrice), sellPrice: money(p.sellPrice) });
       })
@@ -80,6 +83,7 @@ export default function EditProductModal({ isOpen, onClose, onSuccess, productId
     e.preventDefault();
     if (!product) return;
     if (!form.name || !form.category || !form.image) return toast.error("Please fill all required fields");
+    if (parseLimit(form.orderLimit) === null) return toast.error(LIMIT_ERROR);
     const errs = priceErrors(prices);
     if (errs.length) return toast.error(errs[0]);
     if (belowMinimum(prices, product.analysis.minMargin) && !confirm(`Sell price is under cost + ${product.analysis.minMargin}% minimum profit. Save anyway?\n\n(It will be listed under Pricing → Needs attention.)`)) return;
@@ -172,6 +176,12 @@ export default function EditProductModal({ isOpen, onClose, onSuccess, productId
                   {brandSuggestions.map((b) => <option key={b} value={b} />)}
                 </datalist>
               </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">Order limit</label>
+              <input type="number" min="1" max="9999" step="1" name="orderLimit" value={form.orderLimit} onChange={handleChange} className={inputClass} />
+              <p className="mt-1 text-xs text-gray-500">The most one shop can order until earlier orders are delivered.</p>
             </div>
 
             <PriceFields value={prices} onChange={setPrices} minMargin={product.analysis.minMargin} />

@@ -2,6 +2,7 @@
 // Admin > Pricing, kept simple.
 // Two settings; prices are protected automatically when the cost goes up.
 // "Needs attention" lists only what the system cannot fix alone, each with one clear action.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PriceDriftBanner } from "@/components/admin/PriceDrift";
 import toast from "react-hot-toast";
@@ -38,7 +39,7 @@ export default function PricingPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-800">Pricing</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Pricing</h1>
         <p className="mt-1 text-sm text-gray-600">
           Prices look after themselves: when a purchase raises the cost, any price under the minimum profit is raised automatically. Below
           is only what needs you. To edit a price, use <Link href="/dashboard/admin/products" className="text-[#156A98] underline">Products</Link> or ✏️.
@@ -178,7 +179,7 @@ function NeedsAttention() {
       )}
 
       <div className="overflow-x-auto rounded-xl bg-white shadow">
-        <table className="w-full min-w-[1000px] text-sm">
+        <ResponsiveTable className="w-full min-w-[1000px] text-sm">
           <thead>
             <tr className="border-b bg-gray-50 text-left text-xs uppercase text-gray-600">
               {["Product", "Problem", "Cost", "MRP", "Price now", ""].map((h) => (
@@ -234,7 +235,7 @@ function NeedsAttention() {
               );
             })}
           </tbody>
-        </table>
+        </ResponsiveTable>
       </div>
       {data && data.total > items.length && <p className="text-xs text-gray-500">Showing the first {items.length}. Use the filters to see the rest.</p>}
       <EditProductModal isOpen={!!editId} productId={editId} onClose={() => setEditId(null)} onSuccess={() => void load()} />
@@ -271,7 +272,7 @@ function History() {
         Only changes made automatically / by Fix
       </label>
       <div className="overflow-x-auto rounded-xl bg-white shadow">
-        <table className="w-full min-w-[800px] text-sm">
+        <ResponsiveTable className="w-full min-w-[800px] text-sm">
           <thead>
             <tr className="border-b bg-gray-50 text-left text-xs uppercase text-gray-600">
               {["Date", "Product", "Old", "New", "Cost then", "Profit", "Why"].map((h) => (
@@ -295,7 +296,7 @@ function History() {
               <tr><td colSpan={7} className="px-3 py-6 text-center text-gray-500">No price changes yet.</td></tr>
             )}
           </tbody>
-        </table>
+        </ResponsiveTable>
       </div>
     </div>
   );
@@ -369,7 +370,7 @@ function BulkChanges() {
 
       <section className="overflow-x-auto rounded-xl bg-white shadow">
         <h2 className="px-5 pt-4 font-semibold text-gray-800">Bulk changes made</h2>
-        <table className="mt-2 w-full min-w-[700px] text-sm">
+        <ResponsiveTable className="mt-2 w-full min-w-[700px] text-sm">
           <thead>
             <tr className="border-b bg-gray-50 text-left text-xs uppercase text-gray-600">
               {["Date", "What", "Prices changed", ""].map((h) => (
@@ -400,7 +401,7 @@ function BulkChanges() {
               </tr>
             )}
           </tbody>
-        </table>
+        </ResponsiveTable>
       </section>
     </div>
   );

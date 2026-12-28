@@ -78,11 +78,11 @@ export default function SettingsPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-800">Settings</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Settings</h1>
         <p className="mt-1 text-sm text-gray-600">Changes apply to orders processed from now on. Orders already processed keep the terms they were processed with.</p>
       </div>
 
-      <section className="space-y-4 rounded-xl bg-white p-6 shadow">
+      <section className="space-y-4 rounded-xl bg-white p-4 sm:p-6 shadow">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800">
           <Truck size={20} className="text-[#0F9D8F]" /> Minimum delivery amount
         </h2>
@@ -96,7 +96,7 @@ export default function SettingsPage() {
         </p>
       </section>
 
-      <section className="space-y-4 rounded-xl bg-white p-6 shadow">
+      <section className="space-y-4 rounded-xl bg-white p-4 sm:p-6 shadow">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800">
           <BadgePercent size={20} className="text-[#0F9D8F]" /> Order offer
         </h2>
@@ -120,7 +120,7 @@ export default function SettingsPage() {
         </ul>
       </section>
 
-      <section className="space-y-4 rounded-xl bg-white p-6 shadow">
+      <section className="space-y-4 rounded-xl bg-white p-4 sm:p-6 shadow">
         <div className="flex items-center justify-between gap-4">
           <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800">
             <Gift size={20} className="text-[#0F9D8F]" /> Monthly offer
@@ -145,7 +145,7 @@ export default function SettingsPage() {
         </p>
       </section>
 
-      <section className="space-y-4 rounded-xl bg-white p-6 shadow">
+      <section className="space-y-4 rounded-xl bg-white p-4 sm:p-6 shadow">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800">
           <CalendarClock size={20} className="text-[#0F9D8F]" /> Customer activity
         </h2>
@@ -158,7 +158,7 @@ export default function SettingsPage() {
         </p>
       </section>
 
-      <section className="space-y-4 rounded-xl bg-white p-6 shadow">
+      <section className="space-y-4 rounded-xl bg-white p-4 sm:p-6 shadow">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800">
           <Crown size={20} className="text-[#0F9D8F]" /> Customer tiers
         </h2>
@@ -192,7 +192,7 @@ export default function SettingsPage() {
         </p>
       </section>
 
-      <section className="space-y-4 rounded-xl bg-white p-6 shadow">
+      <section className="space-y-4 rounded-xl bg-white p-4 sm:p-6 shadow">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-800">
           <RotateCcw size={20} className="text-[#0F9D8F]" /> Smart reorder
         </h2>

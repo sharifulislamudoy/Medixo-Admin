@@ -1,5 +1,6 @@
 "use client";
 // Admin > Delivery Route: the delivery codes, who has each, and extra codes given to cover for an absent delivery man.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useState } from "react";
 import { Pencil, Plus, Trash2, Undo2, UserMinus, UserPlus, Users } from "lucide-react";
 import toast from "react-hot-toast";
@@ -77,7 +78,7 @@ export default function DeliveryRoutes() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800">Delivery Codes</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Delivery Codes</h1>
           <p className="text-sm text-gray-500">Each code belongs to one delivery man. If someone is absent, give their deliveries to another one as an extra code.</p>
         </div>
         <button onClick={() => setExtraFor("")} className={`${PRIMARY} inline-flex items-center gap-2`}>
@@ -121,7 +122,7 @@ export default function DeliveryRoutes() {
       )}
 
       <div className="overflow-x-auto rounded-xl bg-white shadow">
-        <table className="w-full min-w-[720px]">
+        <ResponsiveTable className="w-full min-w-[720px]">
           <thead className="border-b border-gray-200 bg-gray-50">
             <tr className="text-left text-xs font-medium uppercase tracking-wider text-gray-500">
               <th className="px-4 py-3">Code</th>
@@ -160,7 +161,7 @@ export default function DeliveryRoutes() {
               ))
             )}
           </tbody>
-        </table>
+        </ResponsiveTable>
       </div>
 
       <Modal isOpen={!!dialog} onClose={() => setDialog(null)}>

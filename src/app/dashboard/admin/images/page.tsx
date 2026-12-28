@@ -79,7 +79,7 @@ export default function ImagesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800">Product images</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Product images</h1>
           <p className="mt-1 text-sm text-gray-600">
             Photos are checked automatically every day while the admin panel is open, and right away when a customer&apos;s
             phone cannot load one.
@@ -123,7 +123,7 @@ export default function ImagesPage() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {data?.items.map((item) => (
           <div key={item.id} className="rounded-xl bg-white p-4 shadow">
             <div className="flex items-start justify-between gap-2">

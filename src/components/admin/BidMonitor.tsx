@@ -1,4 +1,5 @@
 "use client";
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import ForecastPanel from "@/components/admin/buying/ForecastPanel";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -153,7 +154,7 @@ export default function BidMonitor({ id }: { id: string }) {
   const short = offers.reduce((s, o) => s + o.shortQuantity, 0);
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6 p-4 md:p-6">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6 xl:p-6">
       <Link
         href="/dashboard/admin/buying/history"
         className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 transition-colors hover:text-gray-800"
@@ -162,7 +163,7 @@ export default function BidMonitor({ id }: { id: string }) {
       </Link>
 
       {/* Header */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
             <p className="text-sm font-medium text-gray-500">Buying list</p>
@@ -204,7 +205,7 @@ export default function BidMonitor({ id }: { id: string }) {
       )}
 
       {/* Summary */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
         {[
           { icon: Package, label: "Products", value: board.items.length },
           { icon: Users, label: "Suppliers who won boxes", value: suppliers },
@@ -213,13 +214,13 @@ export default function BidMonitor({ id }: { id: string }) {
           { icon: Clock, label: "Boxes still coming", value: coming },
           { icon: XCircle, label: "Did not come (short)", value: short },
         ].map(({ icon: Icon, label, value }) => (
-          <div key={label} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <div className="rounded-lg bg-[#0F9D8F]/10 p-2 text-[#0F9D8F]">
+          <div key={label} className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:gap-3 sm:p-4">
+            <div className="shrink-0 rounded-lg bg-[#0F9D8F]/10 p-2 text-[#0F9D8F]">
               <Icon size={20} />
             </div>
             <div>
               <p className="text-xs text-gray-500">{label}</p>
-              <p className="text-lg font-semibold text-gray-800">{value}</p>
+              <p className="text-sm font-semibold text-gray-800 sm:text-lg">{value}</p>
             </div>
           </div>
         ))}
@@ -253,7 +254,7 @@ export default function BidMonitor({ id }: { id: string }) {
                   <p className="text-xs text-gray-500">SKU: {row.snapshotSku} · Unit: {row.unit}</p>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-8">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
                 <Stat label="Ordered" value={row.orderQuantity} />
                 <Stat label="Required" value={row.requiredQuantity} tone="text-[#0F9D8F]" />
                 <Stat label="Remaining" value={row.remaining} />
@@ -269,7 +270,7 @@ export default function BidMonitor({ id }: { id: string }) {
               <p className="px-6 py-6 text-center text-sm text-gray-500">No offers yet.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[760px]">
+                <ResponsiveTable className="w-full min-w-[760px]">
                   <thead>
                     <tr className="border-b border-gray-200 bg-gray-50">
                       {["Supplier", "Time", "Rate", "Offered", "Gets", "Amount", "Received"].map((h) => (
@@ -295,7 +296,7 @@ export default function BidMonitor({ id }: { id: string }) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </ResponsiveTable>
               </div>
             )}
           </div>
@@ -525,7 +526,7 @@ function SessionReport({ id }: { id: string }) {
       {open && !report && <p className="px-6 pb-4 text-sm text-gray-500">Loading…</p>}
       {open && report && (
         <div className="space-y-4 px-6 pb-6">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             <Stat label="Customers pay" value={money(report.totals.revenue)} />
             <Stat label="Paid to suppliers" value={money(report.totals.paidToSuppliers)} />
             <Stat label="Cost of boxes sold" value={money(report.totals.costOfKept)} />
@@ -537,7 +538,7 @@ function SessionReport({ id }: { id: string }) {
             />
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] text-sm">
+            <ResponsiveTable className="w-full min-w-[980px] text-sm">
               <thead>
                 <tr className="border-b bg-gray-50 text-left text-xs uppercase text-gray-600">
                   {["Product", "Ordered", "Kept", "Not found", "Missing", "Returned", "Received", "Avg buy", "Break-even", "Customers pay", "Cost", "Profit"].map((h) => (
@@ -571,7 +572,7 @@ function SessionReport({ id }: { id: string }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </ResponsiveTable>
           </div>
           <p className="text-xs text-gray-500">
             Every received box gets the same average rate. Cost of boxes sold + left in stock = paid to suppliers, to the paisa.

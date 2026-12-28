@@ -1,9 +1,12 @@
 "use client";
 // Admin > User Management > Marketers: marketing people (they have no login). Active ones can be chosen
 // when a shop signs up; their name and phone are then printed on that shop's invoices.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import MarketerShops from "@/components/admin/MarketerShops";
 import { Megaphone, Pencil, Trash2 } from "lucide-react";
+import PhoneInput from "@/components/PhoneInput";
 
 type Marketer = { id: string; name: string; phone: string; active: boolean; customers: number };
 const input = "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-black outline-none focus:border-[#0F9D8F] focus:ring-2 focus:ring-[#0F9D8F]/30";
@@ -14,6 +17,7 @@ export default function MarketersPage() {
   const [error, setError] = useState("");
   const [form, setForm] = useState(EMPTY);
   const [editing, setEditing] = useState<string | null>(null);
+  const [shopsOf, setShopsOf] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -51,7 +55,7 @@ export default function MarketersPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-3xl font-bold text-gray-800">
+        <h1 className="flex items-center gap-2 text-2xl sm:text-3xl font-bold text-gray-800">
           <Megaphone className="text-[#0F9D8F]" /> Marketers
         </h1>
         <p className="mt-1 text-sm text-gray-600">
@@ -60,7 +64,7 @@ export default function MarketersPage() {
       </div>
 
       <form
-        className="grid items-end gap-4 rounded-xl bg-white p-6 shadow sm:grid-cols-[1fr_1fr_auto]"
+        className="grid grid-cols-1 items-end gap-4 rounded-xl bg-white p-4 sm:p-6 shadow sm:grid-cols-[1fr_1fr_auto]"
         onSubmit={async (e) => {
           e.preventDefault();
           if (await send(editing ? "PATCH" : "POST", editing, form, editing ? "Saved" : "Marketer added")) reset();
@@ -72,7 +76,7 @@ export default function MarketersPage() {
         </label>
         <label className="text-sm text-gray-700">
           Phone
-          <input className={input} required type="tel" placeholder="01712345678" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <PhoneInput className={input} required autoComplete="off" value={form.phone} onChange={(phone) => setForm((f) => ({ ...f, phone }))} />
         </label>
         <div className="flex gap-2">
           <button disabled={busy} className="rounded-lg bg-[#0F9D8F] px-5 py-2.5 font-semibold text-white disabled:opacity-40">
@@ -90,7 +94,7 @@ export default function MarketersPage() {
       {!rows && !error && <div className="h-40 animate-pulse rounded-xl bg-white" />}
       {rows && (
         <div className="overflow-x-auto rounded-xl bg-white shadow">
-          <table className="w-full text-sm text-gray-800">
+          <ResponsiveTable className="w-full text-sm text-gray-800">
             <thead className="bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
                 <th className="px-4 py-3 text-left">Name</th>
@@ -105,7 +109,19 @@ export default function MarketersPage() {
                 <tr key={m.id}>
                   <td className="px-4 py-3 font-medium">{m.name}</td>
                   <td className="px-4 py-3">{m.phone}</td>
-                  <td className="px-4 py-3 text-right">{m.customers}</td>
+                  <td className="px-4 py-3 text-right">
+                    {m.customers > 0 ? (
+                      <button
+                        onClick={() => setShopsOf(m.id)}
+                        aria-label={`See the ${m.customers} shop(s) of ${m.name}`}
+                        className="rounded-full bg-[#0F9D8F]/10 px-3 py-1 font-semibold text-[#0b7268] underline underline-offset-2 hover:bg-[#0F9D8F]/20"
+                      >
+                        {m.customers}
+                      </button>
+                    ) : (
+                      0
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     <button
                       disabled={busy}
@@ -151,9 +167,10 @@ export default function MarketersPage() {
                 </tr>
               )}
             </tbody>
-          </table>
+          </ResponsiveTable>
         </div>
       )}
+      {shopsOf && <MarketerShops id={shopsOf} onClose={() => setShopsOf(null)} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
@@ -76,7 +77,7 @@ export default function CityTable({ onEdit, onRefresh }: Props) {
   if (loading) {
     return (
       <div className="bg-white rounded-lg shadow overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
+        <ResponsiveTable className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
@@ -86,14 +87,14 @@ export default function CityTable({ onEdit, onRefresh }: Props) {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">{skeletonRows}</tbody>
-        </table>
+        </ResponsiveTable>
       </div>
     );
   }
 
   return (
     <div className="bg-white rounded-lg shadow overflow-hidden">
-      <table className="min-w-full divide-y divide-gray-200">
+      <ResponsiveTable className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
@@ -139,7 +140,7 @@ export default function CityTable({ onEdit, onRefresh }: Props) {
             </tr>
           )}
         </tbody>
-      </table>
+      </ResponsiveTable>
     </div>
   );
 }

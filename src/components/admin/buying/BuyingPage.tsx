@@ -1,6 +1,7 @@
 "use client";
 // Admin > Buying: one buying list at a time, shown to suppliers on one fixed link (/supplier).
 // Start buying → check the list → Open with an end time → offers come in (cheapest rate wins) → closes by itself.
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
@@ -161,7 +162,7 @@ export default function BuyingPage() {
     );
 
   return (
-    <div className="space-y-5 p-4 md:p-6">
+    <div className="space-y-5 xl:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-800">
@@ -205,8 +206,8 @@ export default function BuyingPage() {
 function StartCard({ data, busy, onStart }: { data: Data; busy: string | null; onStart: (delivery: Run) => void }) {
   const [delivery, setDelivery] = useState<Run | null>(null);
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-      <div className="grid gap-6 md:grid-cols-2 md:items-start">
+    <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
         <div className="space-y-2">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
             <Lock size={12} /> Buying is closed now
@@ -475,7 +476,7 @@ function ListView({
 
       {/* Lines */}
       <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
-        <table className="w-full min-w-[1100px] text-sm">
+        <ResponsiveTable className="w-full min-w-[1100px] text-sm">
           <thead className="border-b bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
             <tr>
               <th className="px-3 py-3">Product</th>
@@ -503,7 +504,7 @@ function ListView({
               <Row key={l.id} l={l} draft={draft} reload={reload} />
             ))}
           </tbody>
-        </table>
+        </ResponsiveTable>
         {!rows.length && <p className="py-10 text-center text-sm text-gray-500">No products match.</p>}
       </div>
       </>
@@ -633,7 +634,7 @@ function Row({ l, draft, reload }: { l: Line; draft: boolean; reload: () => Prom
             {l.offers.length === 0 ? (
               <p className="py-2 text-xs text-gray-500">No offers yet.</p>
             ) : (
-              <table className="w-full max-w-3xl text-xs">
+              <ResponsiveTable className="w-full max-w-3xl text-xs">
                 <thead className="text-left uppercase text-gray-500">
                   <tr>
                     <th className="py-1.5">#</th>
@@ -661,7 +662,7 @@ function Row({ l, draft, reload }: { l: Line; draft: boolean; reload: () => Prom
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </ResponsiveTable>
             )}
             <p className="mt-1 flex items-center gap-1 text-[11px] text-gray-500">
               <Truck size={12} /> Cheapest rate gets boxes first; same rate → earlier offer first.

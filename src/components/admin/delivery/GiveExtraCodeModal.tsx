@@ -104,7 +104,7 @@ function Form({ riderId: initial, riders, codes, onClose, onDone }: Props) {
         <h2 className="text-xl font-bold text-gray-800">Give extra code</h2>
         <p className="text-sm text-gray-500">Their own code stays. Only the deliveries you tick below are given to them.</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="text-sm font-medium text-gray-700">
           Delivery man
           <select value={riderId} onChange={(e) => { setRiderId(e.target.value); setPicked(new Set()); if (riders.find((r) => r.id === e.target.value)?.code?.id === codeId) setCodeId(""); }} className={select}>

@@ -56,14 +56,14 @@ export default function OffersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-800">Personal offers</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Personal offers</h1>
         <p className="text-sm text-gray-500">
           A discount for one shop, e.g. after a phone call: &quot;order today or tomorrow and get 2% instead of 1%&quot;, or &quot;+3% on these products&quot;. It counts for orders the shop places on
           those days and is applied when the order is processed. The shop sees its offers in the app.
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <section className="h-fit rounded-xl bg-white p-5 shadow">
           <h2 className="mb-4 text-lg font-semibold text-gray-800">Give an offer</h2>
           <OfferForm onDone={() => (setFilter("ACTIVE"), load())} />

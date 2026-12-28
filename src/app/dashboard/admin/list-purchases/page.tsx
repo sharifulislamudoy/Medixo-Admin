@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -122,8 +123,8 @@ export default function ListPurchasesPage() {
       animate={{ opacity: 1, y: 0 }}
       className="space-y-6"
     >
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold text-gray-800">Purchase History</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Purchase History</h1>
         <button
           onClick={() => router.push("/dashboard/admin/add-purchase")}
           className="bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-md hover:shadow-lg"
@@ -133,7 +134,7 @@ export default function ListPurchasesPage() {
       </div>
 
       <div className="bg-white rounded-xl shadow overflow-x-auto">
-        <table className="w-full min-w-[1200px]">
+        <ResponsiveTable className="w-full min-w-[1200px]">
           <thead className="bg-gray-100 border-b">
             <tr>
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">PO No</th>
@@ -207,7 +208,7 @@ export default function ListPurchasesPage() {
               );
             })}
           </tbody>
-        </table>
+        </ResponsiveTable>
         {purchases.length === 0 && (
           <div className="text-center py-12 text-gray-500">No purchases found.</div>
         )}
@@ -216,7 +217,7 @@ export default function ListPurchasesPage() {
       {/* View Details Modal (unchanged but added cost margin display) */}
       <Modal isOpen={!!viewTarget} onClose={() => setViewTarget(null)}>
         {viewTarget && (
-          <div className="p-6 max-h-[80vh] overflow-y-auto">
+          <div className="sm:p-2">
             <h2 className="text-2xl font-bold text-gray-800 mb-4">Purchase Details</h2>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 text-sm">
@@ -232,13 +233,13 @@ export default function ListPurchasesPage() {
                 </div>
                 <div><span className="font-semibold text-gray-800">Paid:</span> <span className="text-gray-500">৳{viewTarget.paidAmount.toFixed(2)}</span></div>
                 <div><span className="font-semibold text-gray-800">Due:</span> <span className="text-gray-500">৳{(viewTarget.totalAmount - viewTarget.paidAmount).toFixed(2)}</span></div>
-                <div className="col-span-2"><span className="font-semibold">Notes:</span> <span className="text-gray-500">{viewTarget.notes || "-"}</span></div>
+                <div className="col-span-2"><span className="font-semibold text-gray-800">Notes:</span> <span className="text-gray-500">{viewTarget.notes || "-"}</span></div>
               </div>
 
               <div>
                 <h3 className="font-semibold text-lg mb-2 text-gray-800">Products</h3>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <ResponsiveTable className="w-full text-sm">
                     <thead className="bg-gray-100">
                       <tr>
                         <th className="px-2 py-1 text-gray-800 text-left">Product</th>
@@ -269,7 +270,7 @@ export default function ListPurchasesPage() {
                         <td className="px-2 py-2 text-right">৳{viewTarget.totalAmount.toFixed(2)}</td>
                       </tr>
                     </tfoot>
-                  </table>
+                  </ResponsiveTable>
                 </div>
               </div>
             </div>

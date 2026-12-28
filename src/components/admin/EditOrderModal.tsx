@@ -272,12 +272,12 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
               item.quantity - n(item.shortQuantity) - n(item.missingQuantity) - n(item.returnedQuantity) - n(item.faultReturnQuantity);
             return (
               <div key={item.productId} className={`rounded-lg border p-3 ${kept < 0 ? 'border-red-400 bg-red-50' : 'border-gray-200'}`}>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
                   <div className="relative w-12 h-12 flex-shrink-0">
                     <Image src={item.product.image} unoptimized={isExternalImage(item.product.image)} alt={item.product.name} fill className="object-contain rounded" />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-800 truncate">
+                  <div className="min-w-0 flex-[1_1_calc(100%-3.75rem)] sm:flex-1">
+                    <p className="font-medium text-gray-800 break-words">
                       {item.product.name}
                       {(item.extraDiscountPercent ?? 0) > 0 && (
                         <span className="ml-1.5 rounded bg-green-100 px-1.5 text-[11px] font-semibold text-green-700" title="personal product offer">
@@ -289,7 +289,7 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
                       {taka(item.price)} each{item.id ? ' (price locked from the order)' : ' (new line: today’s price)'}
                     </p>
                   </div>
-                  <label className="text-xs text-gray-600">
+                  <label className="mr-auto text-xs text-gray-600 sm:mr-0">
                     Ordered
                     <input
                       type="number"
@@ -318,7 +318,7 @@ export default function EditOrderModal({ isOpen, onClose, order, onSuccess }: Pr
                     </label>
                   ))}
                 </div>
-                <div className="mt-2 flex items-center justify-between text-xs">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <button
                     onClick={() => markNotFound(item)}
                     className="rounded border border-orange-300 px-2 py-1 text-orange-700 hover:bg-orange-50"

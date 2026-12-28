@@ -1,6 +1,7 @@
 "use client";
 // Bulk price rule: pick a rule → Preview (nothing saved) → Apply → can be undone.
 // Examples: "all MEDICINE at 18% off MRP", "selected products: price 1% up".
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { X } from "lucide-react";
@@ -133,7 +134,7 @@ export default function BulkPriceModal({
   const sel = "rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-black";
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="my-8 w-full max-w-5xl rounded-xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="my-8 w-full max-w-5xl rounded-xl bg-white p-4 sm:p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold text-gray-800">Bulk price change</h2>
@@ -203,7 +204,7 @@ export default function BulkPriceModal({
 
             {preview.changes.length > 0 && (
               <div className="max-h-[45vh] overflow-auto rounded-lg border">
-                <table className="w-full min-w-[820px] text-sm">
+                <ResponsiveTable className="w-full min-w-[820px] text-sm">
                   <thead className="sticky top-0 bg-gray-50">
                     <tr className="text-left text-xs uppercase text-gray-600">
                       {["Product", "MRP", "Cost", "Price now", "New price", "Off MRP", "Profit on cost", ""].map((h) => (
@@ -231,7 +232,7 @@ export default function BulkPriceModal({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </ResponsiveTable>
                 {preview.change > preview.changes.length && (
                   <p className="border-t px-3 py-2 text-xs text-gray-500">Showing the first {preview.changes.length} of {preview.change}.</p>
                 )}
