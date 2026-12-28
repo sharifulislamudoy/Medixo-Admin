@@ -3,6 +3,7 @@
 // when a shop signs up; their name and phone are then printed on that shop's invoices.
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import MarketerShops from "@/components/admin/MarketerShops";
 import { Megaphone, Pencil, Trash2 } from "lucide-react";
 
 type Marketer = { id: string; name: string; phone: string; active: boolean; customers: number };
@@ -14,6 +15,7 @@ export default function MarketersPage() {
   const [error, setError] = useState("");
   const [form, setForm] = useState(EMPTY);
   const [editing, setEditing] = useState<string | null>(null);
+  const [shopsOf, setShopsOf] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -105,7 +107,19 @@ export default function MarketersPage() {
                 <tr key={m.id}>
                   <td className="px-4 py-3 font-medium">{m.name}</td>
                   <td className="px-4 py-3">{m.phone}</td>
-                  <td className="px-4 py-3 text-right">{m.customers}</td>
+                  <td className="px-4 py-3 text-right">
+                    {m.customers > 0 ? (
+                      <button
+                        onClick={() => setShopsOf(m.id)}
+                        aria-label={`See the ${m.customers} shop(s) of ${m.name}`}
+                        className="rounded-full bg-[#0F9D8F]/10 px-3 py-1 font-semibold text-[#0b7268] underline underline-offset-2 hover:bg-[#0F9D8F]/20"
+                      >
+                        {m.customers}
+                      </button>
+                    ) : (
+                      0
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     <button
                       disabled={busy}
@@ -154,6 +168,7 @@ export default function MarketersPage() {
           </table>
         </div>
       )}
+      {shopsOf && <MarketerShops id={shopsOf} onClose={() => setShopsOf(null)} />}
     </div>
   );
 }
