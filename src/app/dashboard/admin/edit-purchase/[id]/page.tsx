@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
+import LastCosts, { type LastCost } from "@/components/admin/LastCosts";
 
 interface Supplier {
   id: string;
@@ -24,6 +25,7 @@ interface ProductOption {
   sellPrice: number;
   stock: number;
   nextPurchasePrice?: number;
+  lastCosts?: LastCost[];
 }
 
 interface PurchaseItem {
@@ -38,6 +40,7 @@ interface PurchaseItem {
   totalCost: number;
   mrp: number;
   nextPurchasePrice?: number;
+  lastCosts?: LastCost[];
 }
 
 const roundToTwo = (num: number): number => {
@@ -75,7 +78,7 @@ export default function EditPurchasePage() {
       const res = await fetch("/api/products/search-suggestions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: term }),
+        body: JSON.stringify({ query: term, beforePurchase: id }),
       });
       if (!res.ok) throw new Error("Search failed");
       const data = await res.json();
@@ -87,7 +90,7 @@ export default function EditPurchasePage() {
     } finally {
       setIsSearching(false);
     }
-  }, []);
+  }, [id]);
 
   useEffect(() => {
     fetchSuppliers();
@@ -142,6 +145,7 @@ export default function EditPurchasePage() {
         nextPurchasePrice: item.product.nextPurchasePrice
           ? roundToTwo(item.product.nextPurchasePrice)
           : undefined,
+        lastCosts: item.lastCosts,
       }));
       setItems(loadedItems);
     } catch (error) {
@@ -157,7 +161,8 @@ export default function EditPurchasePage() {
       toast.error("Product already added");
       return;
     }
-    const costPrice = product.nextPurchasePrice ?? product.costPrice;
+    // starts as what we paid last time
+    const costPrice = product.lastCosts?.[0]?.cost ?? product.nextPurchasePrice ?? product.costPrice;
     const profitMargin = product.profitMargin;
     const costMargin = product.costMargin ?? profitMargin;
     const sellPrice = roundToTwo(costPrice * (1 + profitMargin / 100));
@@ -177,6 +182,7 @@ export default function EditPurchasePage() {
         totalCost: roundToTwo(costPrice),
         mrp: product.mrp,
         nextPurchasePrice,
+        lastCosts: product.lastCosts,
       },
     ]);
     setSearchTerm("");
@@ -441,7 +447,7 @@ export default function EditPurchasePage() {
               </thead>
               <tbody>
                 {items.map((item, idx) => (
-                  <tr key={idx} className="border-b border-gray-200">
+                  <tr key={idx} className="border-b border-gray-200 align-top">
                     <td className="px-2 py-2">
                       <div className="font-medium text-gray-900">{item.productName}</div>
                       <div className="text-xs text-gray-500">{item.productSku}</div>
@@ -459,15 +465,18 @@ export default function EditPurchasePage() {
                       <input
                         type="number"
                         min="0"
+                        step="any"
                         value={item.costPrice}
                         onChange={(e) => updateItem(idx, "costPrice", e.target.value)}
                         className="w-28 border border-gray-300 rounded px-2 py-1 text-sm text-gray-900 focus:ring-1 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none"
                       />
+                      <LastCosts costs={item.lastCosts} />
                     </td>
                     <td className="px-2 py-2">
                       <input
                         type="number"
                         min="0"
+                        step="any"
                         value={item.profitMargin}
                         onChange={(e) => updateItem(idx, "profitMargin", e.target.value)}
                         className="w-24 border border-gray-300 rounded px-2 py-1 text-sm text-gray-900 focus:ring-1 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none"
@@ -477,6 +486,7 @@ export default function EditPurchasePage() {
                       <input
                         type="number"
                         min="0"
+                        step="any"
                         value={item.costMargin}
                         onChange={(e) => updateItem(idx, "costMargin", e.target.value)}
                         className="w-24 border border-gray-300 rounded px-2 py-1 text-sm text-gray-900 focus:ring-1 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none"
@@ -487,6 +497,7 @@ export default function EditPurchasePage() {
                       <input
                         type="number"
                         min="0"
+                        step="any"
                         value={item.mrp}
                         onChange={(e) => updateItem(idx, "mrp", e.target.value)}
                         className="w-28 border border-gray-300 rounded px-2 py-1 text-sm text-gray-900 focus:ring-1 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none"
