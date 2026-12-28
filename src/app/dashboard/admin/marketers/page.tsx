@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import MarketerShops from "@/components/admin/MarketerShops";
 import { Megaphone, Pencil, Trash2 } from "lucide-react";
+import PhoneInput from "@/components/PhoneInput";
 
 type Marketer = { id: string; name: string; phone: string; active: boolean; customers: number };
 const input = "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-black outline-none focus:border-[#0F9D8F] focus:ring-2 focus:ring-[#0F9D8F]/30";
@@ -74,7 +75,7 @@ export default function MarketersPage() {
         </label>
         <label className="text-sm text-gray-700">
           Phone
-          <input className={input} required type="tel" placeholder="01712345678" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <PhoneInput className={input} required autoComplete="off" value={form.phone} onChange={(phone) => setForm((f) => ({ ...f, phone }))} />
         </label>
         <div className="flex gap-2">
           <button disabled={busy} className="rounded-lg bg-[#0F9D8F] px-5 py-2.5 font-semibold text-white disabled:opacity-40">
