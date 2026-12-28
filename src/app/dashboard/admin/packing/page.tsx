@@ -41,6 +41,8 @@ export default function PackingPage() {
   const [day, setDay] = useState(dhakaDay());
   const [list, setList] = useState<PackingList | null>(null);
   const [error, setError] = useState("");
+  /** codeKey of the chosen delivery code; "" = all */
+  const [code, setCode] = useState("");
   const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(
@@ -60,6 +62,10 @@ export default function PackingPage() {
     return () => c.abort();
   }, [load]);
 
+  // a code chosen for one delivery may have no orders in the next: then its choice stays and the list says so
+  const codes = list?.codes.filter((c) => !code || codeKey(c) === code) ?? [];
+  const chosen = list?.codes.find((c) => codeKey(c) === code);
+
   const print = (code?: string) =>
     window.open(`/print/packing?${new URLSearchParams({ stage, slot, day, ...(code ? { code } : {}) })}`, "_blank");
 
@@ -72,11 +78,11 @@ export default function PackingPage() {
         </div>
         <button
           type="button"
-          onClick={() => print()}
-          disabled={!list?.codes.length}
+          onClick={() => print(code)}
+          disabled={!codes.length}
           className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#156A98] to-[#0F9D8F] px-4 py-2 text-sm font-semibold text-white shadow hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Printer size={16} /> Print all codes
+          <Printer size={16} /> {chosen ? `Print ${codeName(chosen)}` : "Print all codes"}
         </button>
       </div>
 
@@ -92,6 +98,22 @@ export default function PackingPage() {
           />
         </label>
         <Choice label="Delivery" options={SLOTS.map((s) => ({ value: s, label: s === "ALL" ? "Both" : slotName(s) }))} value={slot} onChange={setSlot} />
+        <label className="text-sm font-medium text-gray-700">
+          Delivery code
+          <select
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            className="mt-1 block rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#0F9D8F] focus:ring-2 focus:ring-[#0F9D8F]/30"
+          >
+            <option value="">All codes</option>
+            {list?.codes.map((c) => (
+              <option key={codeKey(c)} value={codeKey(c)}>
+                {codeName(c)}
+              </option>
+            ))}
+            {code && !chosen && <option value={code}>{list ? "Chosen code (no orders)" : "…"}</option>}
+          </select>
+        </label>
         <button type="button" onClick={() => load()} className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
           <RefreshCw size={15} /> Refresh
         </button>
@@ -113,9 +135,9 @@ export default function PackingPage() {
       {error && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       {!day && <p className="text-sm text-gray-600">Choose a day.</p>}
       {day && !list && !error && <div className="h-40 animate-pulse rounded-xl bg-gray-100" />}
-      {list && !list.codes.length && <p className="rounded-xl bg-white p-6 text-center text-gray-500 shadow">No orders to pack for this choice.</p>}
+      {list && !codes.length && <p className="rounded-xl bg-white p-6 text-center text-gray-500 shadow">No orders to pack for this choice.</p>}
 
-      {list?.codes.map((c) => {
+      {codes.map((c) => {
         const key = codeKey(c);
         const shown = open === key;
         return (
